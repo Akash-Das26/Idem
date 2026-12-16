@@ -1,0 +1,35 @@
+# CI stub (ASSUMPTION: GitHub Actions). Validates lint, format, audit and unit tests.
+# Trigger: push to main and pull requests only, so a PR branch never runs twice sequentially.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+          pip install -e . --no-deps
+      - name: Lint
+        run: ruff check .
+      - name: Format check
+        run: ruff format --check .
+      - name: Dependency audit
+        run: pip-audit -r requirements-dev.txt
+      - name: Validate schema JSON
+        run: python -c "import json, jsonschema; s=json.load(open('schemas/observation.schema.json')); jsonschema.Draft202012Validator.check_schema(s)"
+      - name: Test
+        run: pytest
