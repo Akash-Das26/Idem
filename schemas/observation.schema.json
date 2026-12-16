@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://idem.local/schemas/observation.schema.json",
+  "title": "Idem Observation Record",
+  "description": "Standard provenance-carrying face observation published by a source node (BP sections 02 and 04). Schema version 0.1.1, pre-baseline.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "observation_id",
+    "source_id",
+    "source_type",
+    "timestamp",
+    "model_version",
+    "quality",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "0.1.1",
+      "description": "Version of this observation record format."
+    },
+    "observation_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "description": "Unique identifier for this observation. Must be unique across the system."
+    },
+    "source_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "description": "Identifier of the camera, drone or file adapter that produced the observation."
+    },
+    "source_type": {
+      "type": "string",
+      "enum": ["camera", "drone", "file", "unknown"],
+      "description": "Kind of source node."
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Capture time as reported by the source clock. Must be a timezone-aware RFC 3339 date-time (offset required, e.g. 'Z' or '+HH:MM'). Effective time = timestamp + source_clock_offset_s (D-07)."
+    },
+    "source_clock_offset_s": {
+      "type": "number",
+      "default": 0,
+      "description": "Clock correction in seconds added to the source timestamp to get effective time: effective time = timestamp + source_clock_offset_s. Default 0. Used by file adapters with offset timestamps (D-07)."
+    },
+    "ingested_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Time the central system received the observation. Separate from capture time and effective time; timezone-aware RFC 3339 date-time."
+    },
+    "frame_ref": {
+      "type": ["string", "null"],
+      "maxLength": 512,
+      "default": null,
+      "description": "Frame reference or secure stream pointer. Null when raw frame/video is not retained (privacy default). References must expire with retention policy."
+    },
+    "face_crop_ref": {
+      "type": ["string", "null"],
+      "maxLength": 512,
+      "default": null,
+      "description": "Reference to the stored aligned face crop, if policy permits retaining it. Null otherwise."
+    },
+    "face_bbox": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["x", "y", "width", "height"],
+      "properties": {
+        "x": {"type": "number", "minimum": 0},
+        "y": {"type": "number", "minimum": 0},
+        "width": {"type": "number", "exclusiveMinimum": 0},
+        "height": {"type": "number", "exclusiveMinimum": 0}
+      },
+      "description": "Face bounding box in source frame pixels, if available."
+    },
+    "quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "score"],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": ["usable", "low_quality", "insufficient"],
+          "description": "Quality-gate outcome. 'insufficient' means the observation must not be matched."
+        },
+        "score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Quality heuristic score in [0, 1]. NOT a probability of identity match and not calibrated yet."
+        },
+        "face_size_px": {
+          "type": ["array", "null"],
+          "items": {"type": "number", "minimum": 0},
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "[width, height] of the detected face in pixels."
+        },
+        "blur_score": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Blur indicator in [0, 1] (higher = worse). Method TO CONFIRM."
+        },
+        "occlusion_score": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Occlusion indicator in [0, 1] (higher = more occluded). Method TO CONFIRM."
+        },
+        "pose": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "yaw_deg": {"type": "number"},
+            "pitch_deg": {"type": "number"},
+            "roll_deg": {"type": "number"}
+          },
+          "description": "Estimated head pose in degrees, if available."
+        },
+        "issues": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["too_small", "blurry", "occluded", "extreme_pose", "low_light", "partial_face", "other"]
+          },
+          "default": [],
+          "description": "Machine-readable quality issues found by the gate."
+        }
+      }
+    },
+    "model_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Version string of the model set that produced detection/normalization (e.g. 'stub-0.0.0'). Stub outputs must use a placeholder version starting with 'stub-'."
+    },
+    "model_versions": {
+      "type": "object",
+      "additionalProperties": {"type": "string", "minLength": 1},
+      "description": "Optional per-component versions, e.g. {detector, normalizer, embedder, quality_gate}."
+    },
+    "location_context": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "zone": {"type": "string", "maxLength": 128},
+        "latitude": {"type": "number", "minimum": -90, "maximum": 90},
+        "longitude": {"type": "number", "minimum": -180, "maximum": 180},
+        "approximate_position": {"type": "string", "maxLength": 128},
+        "heading_deg": {"type": "number", "minimum": 0, "exclusiveMaximum": 360}
+      },
+      "description": "Permitted location/context metadata only. Omit if not lawfully available or not needed."
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "adapter": {"type": "string", "minLength": 1, "maxLength": 128},
+        "is_stub": {"type": "boolean", "default": false},
+        "data_origin": {
+          "type": "string",
+          "enum": ["development", "consented_test", "target_pilot", "operational", "unknown"],
+          "default": "unknown"
+        }
+      },
+      "description": "Required. How this observation was produced. is_stub=true marks placeholder pipeline outputs. Schema rule: is_stub is true if and only if model_version starts with 'stub-'."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": ["model_version"],
+        "properties": {"model_version": {"type": "string", "pattern": "^stub-"}}
+      },
+      "then": {
+        "required": ["provenance"],
+        "properties": {
+          "provenance": {
+            "required": ["is_stub"],
+            "properties": {"is_stub": {"const": true}}
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["provenance"],
+        "properties": {
+          "provenance": {
+            "required": ["is_stub"],
+            "properties": {"is_stub": {"const": true}}
+          }
+        }
+      },
+      "then": {
+        "properties": {"model_version": {"type": "string", "pattern": "^stub-"}}
+      }
+    }
+  ]
+}

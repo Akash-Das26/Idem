@@ -1,0 +1,7 @@
+# Pinned runtime dependencies (exact pins; ranges live in pyproject.toml).
+# Rule: change pyproject.toml and this file together; see README "Dependency pins".
+# Runtime target: Python 3.11+ CPU-first with ONNX Runtime.
+pydantic==2.14.4
+jsonschema[format-nongpl]==4.26.0
+numpy==2.4.6
+onnxruntime==1.32.0

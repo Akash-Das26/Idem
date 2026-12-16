@@ -1,0 +1,7 @@
+# Pinned development tools (exact pins; ranges live in pyproject.toml).
+-r requirements.txt
+pytest==9.2.0
+ruff==0.17.7
+pre-commit==4.7.0
+pip-audit==2.10.1
+build==1.6.1
