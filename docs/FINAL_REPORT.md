@@ -54,7 +54,7 @@ Measured on: Linux x86_64, AMD Ryzen 7 8840HS (16 logical cores), 30.63 GB RAM, 
 | Stability 30-min soak | No crash; RSS growth <= 10% | Not run; 6-source synthetic stub run functional | NOT MEASURED |
 | Anomaly layer | Recall >= 90%; benign false-alert <= 5% | Synthetic scenario: recall 1.0 (5/5), false-alert rate 0.0 (0/5) | PASS (synthetic scenario) |
 | Calibration | Fit on validation only; test touched once | Harness follows procedure; real calibration pending face data | PARTIAL / BLOCKED |
-| Security | Encrypted templates, audit chain verifies, no raw frames, tests pass | 119 pytest tests pass; tamper tests pass; no raw frames by default | PASS |
+| Security | Encrypted templates, audit chain verifies, no raw frames, tests pass | 122 pytest tests pass; tamper tests pass; no raw frames by default | PASS |
 
 ### Robustness and fairness slices
 Not measured. Degradation functions (blur, motion blur, brightness/contrast, downscale, occlusion, JPEG, rotation) and slice metric hooks are implemented in `src/idem/evaluation/degradations.py` and `src/idem/evaluation/metrics.py`. No demographic or attribute fairness slice has been computed; none may be claimed.
@@ -104,7 +104,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt && pip install -e . --no-deps
 python scripts/fetch_models.py --check
 
-make test          # 119 tests
+make test          # 122 tests
 make lint          # ruff
 make typecheck     # mypy --strict
 make demo          # stub demo (labelled not evidence)

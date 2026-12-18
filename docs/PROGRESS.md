@@ -33,7 +33,7 @@
 | Stability 30-min soak | No crash; RSS growth <= 10% | Not run; 6-source synthetic stub run functional | NOT MEASURED |
 | Anomaly layer | Recall >= 90%; benign false-alert <= 5% | Synthetic scenario: recall 1.0 (5/5), false-alert 0.0 | PASS (synthetic scenario) |
 | Calibration | Fit on validation only; test touched once | Harness follows this; real calibration pending data | PARTIAL / BLOCKED |
-| Security | Encrypted templates, audit chain verifies, no raw frames, tests pass | 119 tests pass; tamper tests pass; no raw frames by default | PASS |
+| Security | Encrypted templates, audit chain verifies, no raw frames, tests pass | 122 tests pass; tamper tests pass; no raw frames by default | PASS |
 
 ## Attempts log
 

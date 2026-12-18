@@ -10,7 +10,7 @@
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Akash-Das26/Idem/ci.yml?branch=main&style=flat-square&label=ci&labelColor=070b17)](https://github.com/Akash-Das26/Idem/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11--3.13-22d3ee?style=flat-square&labelColor=070b17)
-![Tests](https://img.shields.io/badge/tests-119%20passing-34d399?style=flat-square&labelColor=070b17)
+![Tests](https://img.shields.io/badge/tests-122%20passing-34d399?style=flat-square&labelColor=070b17)
 ![License](https://img.shields.io/badge/license-Idem%20Group%20License-f472b6?style=flat-square&labelColor=070b17)
 ![Status](https://img.shields.io/badge/status-prototype%20%C2%B7%20real--face%20eval%20pending-fbbf24?style=flat-square&labelColor=070b17)
 
@@ -137,7 +137,7 @@ Hashes and source URLs are pinned in [`models/MODELS.lock`](models/MODELS.lock).
 | Latency p95 (detect → decision) | ≤ 80 ms per face | 28.88 ms | **PASS** |
 | Matching @ 10k gallery | ≤ 5 ms | p50 0.018 ms · p95 0.020 ms | **PASS** |
 | Model footprint (FP32) | ≤ 40 MB | 38.93 MB | **PASS** |
-| Security and privacy | Tamper and role tests pass | 119 tests pass · audit chain verifies | **PASS** |
+| Security and privacy | Tamper and role tests pass | 122 tests pass · audit chain verifies | **PASS** |
 | Anomaly layer (synthetic) | Recall ≥ 0.90 · false alerts ≤ 0.05 | 1.00 / 0.00 | **PASS** (synthetic) |
 | Throughput 6 sources × 4 fps | 24 faces/s required | 34.62 est. · live CPU not measured | **PARTIAL** |
 | Calibration procedure | Fit on validation only | Harness follows procedure · real data pending | **PARTIAL** |
@@ -301,7 +301,7 @@ Key references: [`docs/00_project_charter.md`](docs/00_project_charter.md) · [`
 | Area | Status | Next gate |
 |---|---|---|
 | CPU pipeline (S1–S6) | Done | Keep green in CI |
-| Unit, contract, property, failure, security tests | Done — 119 passing | Add tests with new behaviour |
+| Unit, contract, property, failure, security tests | Done — 122 passing | Add tests with new behaviour |
 | Local benchmark and synthetic scenario | Done and recorded | Re-run on hardware changes |
 | Real-face evaluation (CelebA or consented clips) | **Blocked** — licence screen and approval | Complete [`docs/DATASET_TERMS.md`](docs/DATASET_TERMS.md), run `scripts/run_eval.py` |
 | Calibration on real validation pairs | **Blocked** on real data | Review calibration output, run demo with calibration file |
@@ -315,8 +315,10 @@ Key references: [`docs/00_project_charter.md`](docs/00_project_charter.md) · [`
 
 ## ◈ // TEAM & LICENSE
 
-**Team members:** Akash Das · Arghya Bose · Aum Kumar Modi
+**Team members:** Arghya Bose · Akash Das · Aum Kumar Modi · Atul Tejaswi · Arindam Tripathi
 
-**License:** [Idem Group License](LICENSE). Copyright (c) 2026 Akash Das, Arghya Bose and Aum Kumar Modi. **All rights reserved.** All source code, documentation, diagrams, evaluation results and visual assets in this repository belong to the group members. No part may be copied, modified, distributed or used without prior written permission from the group.
+**Under the guidance of:** Prof. Rajdeep Chatterjee
+
+**License:** [Idem Group License](LICENSE). Copyright (c) 2026 Arghya Bose, Akash Das, Aum Kumar Modi, Atul Tejaswi and Arindam Tripathi, under the guidance of Prof. Rajdeep Chatterjee. **All rights reserved.** The group holds all rights to the source code, documentation, diagrams, evaluation results and visual assets in this repository. No part may be copied, modified, distributed or used without prior written permission from the group.
 
 Third-party components keep their own licenses. YuNet and SFace model weights come from OpenCV Zoo under Apache-2.0 (YuNet upstream is MIT). Python dependencies keep their respective licenses.

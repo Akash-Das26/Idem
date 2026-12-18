@@ -1,17 +1,20 @@
 IDEM GROUP LICENSE
 
-Copyright (c) 2026 Akash Das, Arghya Bose, Aum Kumar Modi
+Copyright (c) 2026 Arghya Bose, Akash Das, Aum Kumar Modi, Atul Tejaswi and Arindam Tripathi
+Under the guidance of Prof. Rajdeep Chatterjee
 
 All rights reserved.
 
 This repository and all its contents — including source code, documentation,
 diagrams, visual assets, evaluation results, configuration and model lists —
-are the property of the Idem project group members named above ("the Group").
+are the property of the Idem project group members named above ("the Group"),
+under the guidance of Prof. Rajdeep Chatterjee.
 
-No part of this repository may be copied, modified, merged, published,
-distributed, sublicensed, sold, or used in any form, in whole or in part,
-without the prior written permission of the Group. Any permitted use must
-credit the Group and must keep this notice.
+The Group holds all rights, title and interest in this repository and its
+contents. No part of this repository may be copied, modified, merged,
+published, distributed, sublicensed, sold, or used in any form, in whole or in
+part, without the prior written permission of the Group. Any permitted use
+must credit the Group and must keep this notice.
 
 Third-party components remain under their own licenses. The YuNet and SFace
 model weights referenced in models/MODELS.lock are distributed by OpenCV Zoo
@@ -22,6 +25,6 @@ repository.
 THE REPOSITORY IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-GROUP MEMBERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
-AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+GROUP MEMBERS OR THE GUIDE BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE REPOSITORY OR THE USE OF ITS CONTENTS.

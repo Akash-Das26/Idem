@@ -18,8 +18,9 @@ Send `Authorization: Bearer <token>`. Missing/invalid token returns 401; wrong r
 ### `GET /v1/health`
 No auth. Response:
 ```json
-{"status": "ok", "time_utc": "2026-12-18T10:00:00+00:00", "sources": [], "audit_chain_ok": true}
+{"status": "ok", "time_utc": "2026-12-18T10:00:00+00:00", "source_count": 0, "audit_chain_ok": true}
 ```
+The public health check returns only a source count. Source IDs, zones and timestamps are not exposed without a reviewer token.
 
 ### `POST /v1/observations` (source token)
 Body: one Observation record that validates against `schemas/observation.schema.json` (schema 0.1.1).
@@ -48,7 +49,7 @@ Response `201`: `{"accepted": true, "observation_id": "obs-api-1", "quality_stat
 Filters are optional. `state` must be `match`, `no_match`, `uncertain` or `insufficient_quality`. `since` must be an ISO-8601 timestamp. Response: `{"count": N, "decisions": [...]}` where each item includes `decision_id`, `source_id`, `track_id`, `primary_outcome`, `reason_code`, `candidate_identity_id`, `top_score`, `second_score`, `margin_observed`, `threshold_version`, `model_version`, `quality_warning`, `review_required`.
 
 ### `GET /v1/anomalies?status=` (reviewer token)
-Optional `status` filter (`pending`, `reviewed_no_action`, `reviewed_escalated`). Response: `{"count": N, "anomalies": [...]}`. Every anomaly includes `rule_id`, `severity`, `observation_ids`, `source_ids`, `identity_ids`, `explanation`, `evidence`, `review_status`, `is_anomaly_proof` (always `false`).
+Optional `status` filter (`pending`, `reviewed_no_action`, `reviewed_escalated`); any other value returns `422`. Response: `{"count": N, "anomalies": [...]}`. Every anomaly includes `rule_id`, `severity`, `observation_ids`, `source_ids`, `identity_ids`, `explanation`, `evidence`, `review_status`, `is_anomaly_proof` (always `false`).
 
 ### `POST /v1/review/{anomaly_id}` (reviewer token)
 Body: `{"action": "confirm" | "reject" | "annotate", "note": "..."}`.
@@ -60,9 +61,9 @@ Response: review id, target id, action, new status, actor. Unknown id returns `4
 ### `POST /v1/gallery/identities` (admin token)
 Enrollment requires `consent_recorded: true`; otherwise `403`. Body:
 ```json
-{"identity_id": "alice", "embeddings": [[0.1, 0.2]], "model_version": "sface-2021dec@0ba9fbfa", "consent_recorded": true, "actor": "admin"}
+{"identity_id": "alice", "embeddings": [[0.1, 0.2]], "model_version": "sface-2021dec@0ba9fbfa", "consent_recorded": true}
 ```
-Templates are encrypted before storage. Changing `model_version` for an existing identity requires deletion/re-enrollment (`409`). Response `201`: `{"enrolled": true, "identity_id": "alice", "templates": 1}`.
+Templates are encrypted before storage. The audit actor is set by the server from the admin role (`admin:admin`); a client-supplied actor is ignored. Changing `model_version` for an existing identity requires deletion/re-enrollment (`409`). Response `201`: `{"enrolled": true, "identity_id": "alice", "templates": 1}`.
 
 ### `DELETE /v1/gallery/identities/{identity_id}` (admin token)
 Deletes identity and all templates; response `{"deleted": true, "identity_id": "..."}` or `404`.

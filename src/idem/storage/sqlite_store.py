@@ -56,9 +56,10 @@ class TemplateCipher:
     def decrypt(self, blob: bytes) -> np.ndarray:
         try:
             plain = self._fernet.decrypt(blob)
-        except InvalidToken as exc:
+            values = json.loads(plain.decode("utf-8"))
+        except (InvalidToken, UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise StorageError("template decryption failed") from exc
-        return np.asarray(json.loads(plain.decode("utf-8")), dtype=np.float32)
+        return np.asarray(values, dtype=np.float32)
 
 
 SCHEMA = """
@@ -474,12 +475,15 @@ class SqliteStore:
     def delete_identity(self, identity_id: str, actor: str) -> bool:
         if not actor:
             raise PermissionError("delete refused: actor is required")
+        existing = self._conn.execute(
+            "SELECT 1 FROM gallery_identities WHERE identity_id = ?", (identity_id,)
+        ).fetchone()
         cur = self._conn.execute(
             "DELETE FROM gallery_templates WHERE identity_id = ?", (identity_id,)
         )
         self._conn.execute("DELETE FROM gallery_identities WHERE identity_id = ?", (identity_id,))
         self._conn.commit()
-        deleted = cur.rowcount > 0
+        deleted = existing is not None or cur.rowcount > 0
         self.append_audit(
             {
                 "event": "gallery_delete",

@@ -49,8 +49,21 @@ def headers(token: str) -> dict[str, str]:
 def test_health_requires_no_auth(client):
     response = client.get("/v1/health")
     assert response.status_code == 200
-    assert response.json()["status"] == "ok"
-    assert response.json()["audit_chain_ok"] is True
+    body = response.json()
+    assert body["status"] == "ok"
+    assert body["audit_chain_ok"] is True
+    assert body["source_count"] == 0
+    assert "sources" not in body
+
+
+def test_health_hides_source_details(client):
+    response = client.post(
+        "/v1/observations", json=valid_record("obs-health-1"), headers=headers("source-token")
+    )
+    assert response.status_code == 201
+    body = client.get("/v1/health").json()
+    assert body["source_count"] == 1
+    assert "sources" not in body
 
 
 def test_role_enforcement(client):
@@ -136,6 +149,26 @@ def test_review_flow_and_audit(client):
     )
     assert store.verify_audit_chain()
     assert any(row["event"] == "review" for row in store.audit_rows())
+
+
+def test_anomalies_invalid_status_returns_422(client):
+    response = client.get("/v1/anomalies?status=bogus", headers=headers("reviewer-token"))
+    assert response.status_code == 422
+
+
+def test_enrollment_actor_is_server_derived(client):
+    payload = {
+        "identity_id": "bob",
+        "embeddings": [[1.0, 0.0, 0.0]],
+        "model_version": "m1",
+        "consent_recorded": True,
+        "actor": "spoofed-actor",
+    }
+    response = client.post("/v1/gallery/identities", json=payload, headers=headers("admin-token"))
+    assert response.status_code == 201
+    store: SqliteStore = client.app.state.store
+    enroll_rows = [row for row in store.audit_rows() if row.get("event") == "gallery_enroll"]
+    assert enroll_rows[-1]["actor"] == "admin:admin"
 
 
 def test_models_endpoint(client):

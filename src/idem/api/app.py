@@ -32,7 +32,6 @@ class GalleryEnrollRequest(BaseModel):
     embeddings: list[list[float]] = Field(min_length=1)
     model_version: str = Field(min_length=1, max_length=128)
     consent_recorded: bool = False
-    actor: str | None = None
 
 
 class ReviewRequest(BaseModel):
@@ -82,7 +81,7 @@ def create_app(store: SqliteStore | None = None) -> FastAPI:
         return {
             "status": "ok",
             "time_utc": utcnow().isoformat(),
-            "sources": s.list_sources(),
+            "source_count": len(s.list_sources()),
             "audit_chain_ok": s.verify_audit_chain(),
         }
 
@@ -140,6 +139,12 @@ def create_app(store: SqliteStore | None = None) -> FastAPI:
         status: str | None = Query(default=None),
         _role: str = Depends(require_role("reviewer")),
     ) -> dict[str, Any]:
+        if status is not None and status not in (
+            "pending",
+            "reviewed_no_action",
+            "reviewed_escalated",
+        ):
+            raise HTTPException(status_code=422, detail="invalid review status")
         items = get_store().list_anomalies(status=status)
         return {"count": len(items), "anomalies": items}
 
@@ -175,7 +180,7 @@ def create_app(store: SqliteStore | None = None) -> FastAPI:
                 detail="enrollment refused: consent_recorded must be true",
             )
         s = get_store()
-        actor = request.actor or "admin"
+        actor = f"admin:{_role}"
         try:
             s.enroll_identity(
                 request.identity_id,
@@ -201,7 +206,7 @@ def create_app(store: SqliteStore | None = None) -> FastAPI:
         identity_id: str,
         _role: str = Depends(require_role("admin")),
     ) -> dict[str, Any]:
-        deleted = get_store().delete_identity(identity_id, actor="admin")
+        deleted = get_store().delete_identity(identity_id, actor=f"admin:{_role}")
         if not deleted:
             raise HTTPException(status_code=404, detail="identity not found")
         return {"deleted": True, "identity_id": identity_id}
