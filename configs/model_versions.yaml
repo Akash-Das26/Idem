@@ -1,0 +1,19 @@
+# Active model set. Version strings are propagated into every observation.
+# Model files are pinned in models/MODELS.lock. Stub versions start with "stub-".
+version: "model-set-0.1.0"
+detector:
+  name: yunet
+  file: face_detection_yunet_2023mar.onnx
+  model_version: "yunet-2023mar@8f2383e4"
+embedder:
+  name: sface
+  file: face_recognition_sface_2021dec.onnx
+  model_version: "sface-2021dec@0ba9fbfa"
+normalizer:
+  name: five_point_similarity_112
+  model_version: "align-112@0.1.0"
+quality_gate:
+  name: heuristic
+  model_version: "quality-0.1.0"
+stub:
+  model_version: "stub-0.0.0"

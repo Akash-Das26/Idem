@@ -1,0 +1,77 @@
+# Idem default configuration. Thresholds are null until calibration on validation data.
+# See docs/07_decision_policy.md and docs/14_open_decisions_and_assumptions.md.
+version: "cfg-0.1.0"
+
+paths:
+  models_dir: models
+  db_path: data/idem.sqlite3
+
+sampling:
+  fps: 4
+  min_fps: 2
+  queue_depth: 8
+  adaptive_cpu_high: 85
+  adaptive_cpu_low: 60
+  duplicate_hash_size: 32
+
+detector:
+  name: yunet
+  model: face_detection_yunet_2023mar.onnx
+  input_size: [640, 640]
+  conf_min: 0.6
+  nms_iou: 0.3
+  max_faces: 10
+  model_version: "yunet-2023mar@8f2383e4"
+
+quality:
+  weights: {size: 0.30, blur: 0.30, pose: 0.20, occlusion: 0.10, det_conf: 0.10}
+  ideal_face_px: 112
+  blur_ref: 100.0
+  occlusion_floor: 0.6
+  profiles:
+    camera: {min_face_px: 40, max_yaw: 45, max_pitch: 30, blur_floor: 20.0, min_score: 0.45, low_quality_floor: 0.60, min_det_conf: 0.5}
+    drone: {min_face_px: 56, max_yaw: 35, max_pitch: 25, blur_floor: 40.0, min_score: 0.55, low_quality_floor: 0.70, min_det_conf: 0.6}
+
+tracking:
+  iou_min: 0.3
+  max_age_frames: 12
+  min_hits: 2
+  best_n: 5
+  emit_every_k: 10
+
+embedder:
+  name: sface
+  model: face_recognition_sface_2021dec.onnx
+  dim: 128
+  model_version: "sface-2021dec@0ba9fbfa"
+
+matching:
+  gallery:
+    # Filled by calibration on validation data only. null => uncalibrated (no MATCH).
+    threshold: null
+    margin: null
+    calibration_id: null
+    dataset_hash: null
+    k: 5
+    low_quality_mode: warn   # warn (A-07 option A) or uncertain (option B)
+  cross_source:
+    t_link: null             # null => uncalibrated (no automatic link)
+    window_minutes: 30
+
+anomaly:
+  r1: {enabled: true, conflict_window_s: 10}
+  r2: {flips: 2}
+  r3: {count: 5, window_minutes: 10}
+  r4: {enabled: true, max_clock_skew_s: 5, heartbeat_gap_s: 10}
+  r5: {enabled: true}
+  zones_file: configs/zones.yaml
+  default_travel_time_s: 60
+
+privacy:
+  store_raw_frames: false
+  store_face_crops: false
+  retention_days: {events: 30, anomalies: 90, audit: 365}
+
+runtime:
+  ort_threads: 2
+  workers_per_source_group: 1

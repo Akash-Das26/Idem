@@ -1,0 +1,62 @@
+# Zone graph and minimum travel times (seconds) used by anomaly rules AN-01/AN-02.
+# travel_time[a][b] = minimum plausible time for one person to move from zone a to zone b.
+# Same-zone or adjacent/overlapping zones are 0 s. Unknown pairs fall back to default_travel_time_s.
+version: "zones-0.1.0"
+default_travel_time_s: 60
+travel_times:
+  entrance-A:
+    entrance-A: 0
+    corridor-B: 20
+    corridor-C: 40
+    hall-D: 45
+    doorway-E: 60
+    exit-F: 75
+    yard: 90
+  corridor-B:
+    entrance-A: 20
+    corridor-B: 0
+    corridor-C: 15
+    hall-D: 25
+    doorway-E: 40
+    exit-F: 55
+    yard: 70
+  corridor-C:
+    entrance-A: 40
+    corridor-B: 15
+    corridor-C: 0
+    hall-D: 15
+    doorway-E: 30
+    exit-F: 45
+    yard: 60
+  hall-D:
+    entrance-A: 45
+    corridor-B: 25
+    corridor-C: 15
+    hall-D: 0
+    doorway-E: 20
+    exit-F: 35
+    yard: 50
+  doorway-E:
+    entrance-A: 60
+    corridor-B: 40
+    corridor-C: 30
+    hall-D: 20
+    doorway-E: 0
+    exit-F: 15
+    yard: 40
+  exit-F:
+    entrance-A: 75
+    corridor-B: 55
+    corridor-C: 45
+    hall-D: 35
+    doorway-E: 15
+    exit-F: 0
+    yard: 30
+  yard:
+    entrance-A: 90
+    corridor-B: 70
+    corridor-C: 60
+    hall-D: 50
+    doorway-E: 40
+    exit-F: 30
+    yard: 0

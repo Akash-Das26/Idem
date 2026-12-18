@@ -35,6 +35,6 @@ def test_packages_import() -> None:
         matching,
     )
 
-    assert idem.__version__ == "0.0.0"
+    assert idem.__version__ == "0.1.0"
     assert all(mod is not None for mod in (anomaly, common, dashboard_audit, detection_quality))
     assert all(mod is not None for mod in (embedding, gallery, ingestion, matching))

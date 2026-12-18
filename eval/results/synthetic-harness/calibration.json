@@ -1,0 +1,18 @@
+{
+  "achieved_fmr": 0.0,
+  "achieved_fnmr": 0.0,
+  "calibrated_at": "2026-12-18T17:01:40.423319+00:00",
+  "calibration_id": "thr-20261218-d5e0222e",
+  "dataset_hash": "36c6b6a05ebefdf4ea9a2d0db9ceb349915e564ccd10ef9e121f7e7bacba0e69",
+  "low_quality_mode": "warn",
+  "margin": 0.0,
+  "max_uncertain_rate": 0.2,
+  "model_version": "synthetic-harness-0.1.0",
+  "n_genuine_pairs": 6000,
+  "n_impostor_pairs": 6000,
+  "split": "validation",
+  "split_hash": "36c6b6a05ebefdf4ea9a2d0db9ceb349915e564ccd10ef9e121f7e7bacba0e69",
+  "target_fmr": 0.001,
+  "threshold": 0.395263,
+  "uncertain_rate_estimate": 0.0
+}

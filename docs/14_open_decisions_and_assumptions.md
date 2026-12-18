@@ -75,3 +75,4 @@ Last updated: 2026-12-16. Update this file when a decision is made. Status value
 | 2026-12-16 | D-12 | 1:1 hostel policy: low-quality sample downgraded to `uncertain`, routed to retry/fallback, never `verified` with a warning; 1:1 policy is docs-only in Phase 3 | Team |
 | 2026-12-16 | G-09 | "Drop Python 3.11?" logged as TO CONFIRM; it currently holds numpy at 2.4.6 | Team |
 | 2026-12-16 | D-12 | 1:1 low-quality reason code renamed `low_quality_input` → `low_quality_sample` to avoid collision with the 1:N `low_quality_input` code; `07a_verification_policy_1to1.md` updated | Team |
+| 2026-12-18 | D-13..D-22 | Implementation decisions logged in `docs/decisions.md`: repo layout kept, YuNet+SFace baseline pinned, policy key mapping, encrypted SQLite + audit chain, anomaly heartbeat handling, non-transitive linking, heuristic quality gate, dataset evaluation blocked pending approval, hostel design-only, env-token API | Team |

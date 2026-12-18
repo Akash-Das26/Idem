@@ -12,6 +12,8 @@ dist/
 build/
 data/
 reports/
+artifacts/*
+!artifacts/.gitkeep
 *.onnx
 *.pt
 *.pth

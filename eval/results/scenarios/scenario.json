@@ -1,0 +1,400 @@
+{
+  "name": "synthetic-multi-source-v1",
+  "seed": 0,
+  "events": [
+    {
+      "observation_id": "obs-normal-1",
+      "source_id": "cam-01",
+      "timestamp": "2026-12-18T10:00:00+00:00",
+      "identity_id": "person-1",
+      "outcome": "match",
+      "top_score": 0.9,
+      "quality_state": "usable",
+      "model_version": "yunet-2023mar@8f2383e4+sface-2021dec@0ba9fbfa",
+      "is_stub": false,
+      "zone": "entrance-A",
+      "frame_hash": "hash-obs-normal-1",
+      "bbox": [
+        10.0,
+        10.0,
+        80.0,
+        80.0
+      ],
+      "ingested_at": "2026-12-18T10:00:00+00:00",
+      "link_identity_id": null,
+      "track_id": null
+    },
+    {
+      "observation_id": "obs-normal-2",
+      "source_id": "cam-02",
+      "timestamp": "2026-12-18T10:00:25+00:00",
+      "identity_id": "person-1",
+      "outcome": "match",
+      "top_score": 0.9,
+      "quality_state": "usable",
+      "model_version": "yunet-2023mar@8f2383e4+sface-2021dec@0ba9fbfa",
+      "is_stub": false,
+      "zone": "corridor-B",
+      "frame_hash": "hash-obs-normal-2",
+      "bbox": [
+        10.0,
+        10.0,
+        80.0,
+        80.0
+      ],
+      "ingested_at": "2026-12-18T10:00:25+00:00",
+      "link_identity_id": null,
+      "track_id": null
+    },
+    {
+      "observation_id": "obs-lowq-1",
+      "source_id": "cam-05",
+      "timestamp": "2026-12-18T10:00:30+00:00",
+      "identity_id": null,
+      "outcome": "insufficient_quality",
+      "top_score": 0.1,
+      "quality_state": "insufficient",
+      "model_version": "yunet-2023mar@8f2383e4+sface-2021dec@0ba9fbfa",
+      "is_stub": false,
+      "zone": "doorway-E",
+      "frame_hash": "hash-obs-lowq-1",
+      "bbox": [
+        10.0,
+        10.0,
+        80.0,
+        80.0
+      ],
+      "ingested_at": "2026-12-18T10:00:30+00:00",
+      "link_identity_id": null,
+      "track_id": null
+    },
+    {
+      "observation_id": "obs-lowq-2",
+      "source_id": "cam-05",
+      "timestamp": "2026-12-18T10:00:31+00:00",
+      "identity_id": null,
+      "outcome": "uncertain",
+      "top_score": 0.5,
+      "quality_state": "low_quality",
+      "model_version": "yunet-2023mar@8f2383e4+sface-2021dec@0ba9fbfa",
+      "is_stub": false,
+      "zone": "doorway-E",
+      "frame_hash": "hash-obs-lowq-2",
+      "bbox": [
+        10.0,
+        10.0,
+        80.0,
+        80.0
+      ],
+      "ingested_at": "2026-12-18T10:00:31+00:00",
+      "link_identity_id": null,
+      "track_id": null
+    },
+    {
+      "observation_id": "obs-conflict-1",
+      "source_id": "cam-03",
+      "timestamp": "2026-12-18T10:01:40+00:00",
+      "identity_id": "person-2",
+      "outcome": "match",
+      "top_score": 0.9,
+      "quality_state": "usable",
+      "model_version": "yunet-2023mar@8f2383e4+sface-2021dec@0ba9fbfa",
+      "is_stub": false,
+      "zone": "corridor-C",
+      "frame_hash": "hash-obs-conflict-1",
+      "bbox": [
+        10.0,
+        10.0,
+        80.0,
+        80.0
+      ],
+      "ingested_at": "2026-12-18T10:01:40+00:00",
+      "link_identity_id": null,
+      "track_id": null
+    },
+    {
+      "observation_id": "obs-conflict-2",
+      "source_id": "cam-04",
+      "timestamp": "2026-12-18T10:01:44+00:00",
+      "identity_id": "person-2",
+      "outcome": "match",
+      "top_score": 0.9,
+      "quality_state": "usable",
+      "model_version": "yunet-2023mar@8f2383e4+sface-2021dec@0ba9fbfa",
+      "is_stub": false,
+      "zone": "hall-D",
+      "frame_hash": "hash-obs-conflict-2",
+      "bbox": [
+        10.0,
+        10.0,
+        80.0,
+        80.0
+      ],
+      "ingested_at": "2026-12-18T10:01:44+00:00",
+      "link_identity_id": null,
+      "track_id": null
+    },
+    {
+      "observation_id": "obs-transition-1",
+      "source_id": "cam-01",
+      "timestamp": "2026-12-18T10:03:20+00:00",
+      "identity_id": "person-3",
+      "outcome": "match",
+      "top_score": 0.9,
+      "quality_state": "usable",
+      "model_version": "yunet-2023mar@8f2383e4+sface-2021dec@0ba9fbfa",
+      "is_stub": false,
+      "zone": "entrance-A",
+      "frame_hash": "hash-obs-transition-1",
+      "bbox": [
+        10.0,
+        10.0,
+        80.0,
+        80.0
+      ],
+      "ingested_at": "2026-12-18T10:03:20+00:00",
+      "link_identity_id": null,
+      "track_id": null
+    },
+    {
+      "observation_id": "obs-transition-2",
+      "source_id": "cam-05",
+      "timestamp": "2026-12-18T10:03:40+00:00",
+      "identity_id": "person-3",
+      "outcome": "match",
+      "top_score": 0.9,
+      "quality_state": "usable",
+      "model_version": "yunet-2023mar@8f2383e4+sface-2021dec@0ba9fbfa",
+      "is_stub": false,
+      "zone": "doorway-E",
+      "frame_hash": "hash-obs-transition-2",
+      "bbox": [
+        10.0,
+        10.0,
+        80.0,
+        80.0
+      ],
+      "ingested_at": "2026-12-18T10:03:40+00:00",
+      "link_identity_id": null,
+      "track_id": null
+    },
+    {
+      "observation_id": "obs-uncertain-0",
+      "source_id": "cam-06",
+      "timestamp": "2026-12-18T10:05:00+00:00",
+      "identity_id": null,
+      "outcome": "uncertain",
+      "top_score": 0.7,
+      "quality_state": "usable",
+      "model_version": "yunet-2023mar@8f2383e4+sface-2021dec@0ba9fbfa",
+      "is_stub": false,
+      "zone": "exit-F",
+      "frame_hash": "hash-obs-uncertain-0",
+      "bbox": [
+        10.0,
+        10.0,
+        80.0,
+        80.0
+      ],
+      "ingested_at": "2026-12-18T10:05:00+00:00",
+      "link_identity_id": null,
+      "track_id": null
+    },
+    {
+      "observation_id": "obs-uncertain-1",
+      "source_id": "cam-06",
+      "timestamp": "2026-12-18T10:05:05+00:00",
+      "identity_id": null,
+      "outcome": "uncertain",
+      "top_score": 0.7,
+      "quality_state": "usable",
+      "model_version": "yunet-2023mar@8f2383e4+sface-2021dec@0ba9fbfa",
+      "is_stub": false,
+      "zone": "exit-F",
+      "frame_hash": "hash-obs-uncertain-1",
+      "bbox": [
+        10.0,
+        10.0,
+        80.0,
+        80.0
+      ],
+      "ingested_at": "2026-12-18T10:05:05+00:00",
+      "link_identity_id": null,
+      "track_id": null
+    },
+    {
+      "observation_id": "obs-uncertain-2",
+      "source_id": "cam-06",
+      "timestamp": "2026-12-18T10:05:10+00:00",
+      "identity_id": null,
+      "outcome": "uncertain",
+      "top_score": 0.7,
+      "quality_state": "usable",
+      "model_version": "yunet-2023mar@8f2383e4+sface-2021dec@0ba9fbfa",
+      "is_stub": false,
+      "zone": "exit-F",
+      "frame_hash": "hash-obs-uncertain-2",
+      "bbox": [
+        10.0,
+        10.0,
+        80.0,
+        80.0
+      ],
+      "ingested_at": "2026-12-18T10:05:10+00:00",
+      "link_identity_id": null,
+      "track_id": null
+    },
+    {
+      "observation_id": "obs-uncertain-3",
+      "source_id": "cam-06",
+      "timestamp": "2026-12-18T10:05:15+00:00",
+      "identity_id": null,
+      "outcome": "uncertain",
+      "top_score": 0.7,
+      "quality_state": "usable",
+      "model_version": "yunet-2023mar@8f2383e4+sface-2021dec@0ba9fbfa",
+      "is_stub": false,
+      "zone": "exit-F",
+      "frame_hash": "hash-obs-uncertain-3",
+      "bbox": [
+        10.0,
+        10.0,
+        80.0,
+        80.0
+      ],
+      "ingested_at": "2026-12-18T10:05:15+00:00",
+      "link_identity_id": null,
+      "track_id": null
+    },
+    {
+      "observation_id": "obs-uncertain-4",
+      "source_id": "cam-06",
+      "timestamp": "2026-12-18T10:05:20+00:00",
+      "identity_id": null,
+      "outcome": "uncertain",
+      "top_score": 0.7,
+      "quality_state": "usable",
+      "model_version": "yunet-2023mar@8f2383e4+sface-2021dec@0ba9fbfa",
+      "is_stub": false,
+      "zone": "exit-F",
+      "frame_hash": "hash-obs-uncertain-4",
+      "bbox": [
+        10.0,
+        10.0,
+        80.0,
+        80.0
+      ],
+      "ingested_at": "2026-12-18T10:05:20+00:00",
+      "link_identity_id": null,
+      "track_id": null
+    },
+    {
+      "observation_id": "obs-skew-1",
+      "source_id": "cam-02",
+      "timestamp": "2026-12-18T10:06:40+00:00",
+      "identity_id": "person-4",
+      "outcome": "match",
+      "top_score": 0.9,
+      "quality_state": "usable",
+      "model_version": "yunet-2023mar@8f2383e4+sface-2021dec@0ba9fbfa",
+      "is_stub": false,
+      "zone": "corridor-B",
+      "frame_hash": "hash-obs-skew-1",
+      "bbox": [
+        10.0,
+        10.0,
+        80.0,
+        80.0
+      ],
+      "ingested_at": "2026-12-18T10:06:48+00:00",
+      "link_identity_id": null,
+      "track_id": null
+    },
+    {
+      "observation_id": "obs-normal-1",
+      "source_id": "cam-01",
+      "timestamp": "2026-12-18T10:06:45+00:00",
+      "identity_id": "person-1",
+      "outcome": "match",
+      "top_score": 0.9,
+      "quality_state": "usable",
+      "model_version": "yunet-2023mar@8f2383e4+sface-2021dec@0ba9fbfa",
+      "is_stub": false,
+      "zone": "entrance-A",
+      "frame_hash": "hash-obs-normal-1",
+      "bbox": [
+        10.0,
+        10.0,
+        80.0,
+        80.0
+      ],
+      "ingested_at": "2026-12-18T10:06:45+00:00",
+      "link_identity_id": null,
+      "track_id": null
+    }
+  ],
+  "expected": [
+    {
+      "rule_id": "AN-01",
+      "observation_ids": [
+        "obs-conflict-1",
+        "obs-conflict-2"
+      ]
+    },
+    {
+      "rule_id": "AN-02",
+      "observation_ids": [
+        "obs-transition-1",
+        "obs-transition-2"
+      ]
+    },
+    {
+      "rule_id": "AN-03",
+      "observation_ids": [
+        "obs-uncertain-0",
+        "obs-uncertain-1",
+        "obs-uncertain-2",
+        "obs-uncertain-3",
+        "obs-uncertain-4"
+      ]
+    },
+    {
+      "rule_id": "AN-04",
+      "observation_ids": [
+        "obs-skew-1"
+      ]
+    },
+    {
+      "rule_id": "AN-05",
+      "observation_ids": [
+        "obs-normal-1"
+      ]
+    }
+  ],
+  "benign": [
+    {
+      "observation_ids": [
+        "obs-normal-1"
+      ],
+      "case": "normal_sighting"
+    },
+    {
+      "observation_ids": [
+        "obs-normal-2"
+      ],
+      "case": "normal_sighting"
+    },
+    {
+      "observation_ids": [
+        "obs-lowq-1"
+      ],
+      "case": "insufficient_quality"
+    },
+    {
+      "observation_ids": [
+        "obs-lowq-2"
+      ],
+      "case": "low_quality"
+    }
+  ]
+}

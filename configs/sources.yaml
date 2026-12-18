@@ -1,0 +1,39 @@
+# Source registry (simulated/recorded sources for the demo).
+# Each source is an adapter behind one interface. Profiles: camera | drone.
+version: "sources-0.1.0"
+sources:
+  - source_id: cam-01
+    source_type: camera
+    zone: entrance-A
+    profile: camera
+    adapter: file
+  - source_id: cam-02
+    source_type: camera
+    zone: corridor-B
+    profile: camera
+    adapter: file
+  - source_id: cam-03
+    source_type: camera
+    zone: corridor-C
+    profile: camera
+    adapter: file
+  - source_id: cam-04
+    source_type: camera
+    zone: hall-D
+    profile: camera
+    adapter: file
+  - source_id: cam-05
+    source_type: camera
+    zone: doorway-E
+    profile: camera
+    adapter: file
+  - source_id: cam-06
+    source_type: camera
+    zone: exit-F
+    profile: camera
+    adapter: file
+  - source_id: drone-01
+    source_type: drone
+    zone: yard
+    profile: drone
+    adapter: drone_recorded

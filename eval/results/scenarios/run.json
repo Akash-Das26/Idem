@@ -1,0 +1,30 @@
+{
+  "config_hash": "unknown",
+  "created_at": "2026-12-18T17:01:42.849577+00:00",
+  "evidence_label": "measured run",
+  "git_commit": "219da100ecad3c2202beea98e19a3e9b6c6fd027",
+  "hardware": {
+    "cpu_count": 16,
+    "cpu_model": "AMD Ryzen 7 8840HS w/ Radeon 780M Graphics",
+    "machine": "x86_64",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+    "processor": "x86_64",
+    "python": "3.12.3",
+    "ram_gb": 30.63
+  },
+  "metrics": {
+    "expected": 5,
+    "false_alert_rate": 0.0,
+    "false_alerts": 0,
+    "matched": 5,
+    "predicted": 5,
+    "recall": 1.0
+  },
+  "model_versions": {},
+  "not_evidence": false,
+  "run": {
+    "scenario": "synthetic-multi-source-v1",
+    "seed": 0
+  },
+  "split_hashes": {}
+}

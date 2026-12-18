@@ -1,0 +1,59 @@
+{
+  "calibration_id": "thr-20261218-d5e0222e",
+  "dataset": "synthetic-harness",
+  "evidence_label": "not evidence",
+  "margin": 0.0,
+  "model_version": "synthetic-harness-0.1.0",
+  "not_evidence": true,
+  "open_set": {
+    "dir_at_far": {
+      "dir@far=0.001": {
+        "dir": 1.0,
+        "threshold": 0.4406026005744934
+      },
+      "dir@far=0.01": {
+        "dir": 1.0,
+        "threshold": 0.4406026005744934
+      }
+    },
+    "gallery_identities": 12,
+    "known_probes": 48,
+    "rank": {
+      "n_probes": 48,
+      "rank_1": 1.0,
+      "rank_5": 1.0
+    },
+    "unknown_probes": 6
+  },
+  "roc": {
+    "fnmr_at_fmr": {
+      "1e-2": 0.0,
+      "1e-3": 0.0,
+      "1e-4": 0.0
+    },
+    "n_points": 2526
+  },
+  "split_counts": {
+    "test": 15,
+    "train": 86,
+    "val": 19
+  },
+  "threshold": 0.395263,
+  "verification": {
+    "fmr": 0.0,
+    "fmr_ci": [
+      0.0,
+      0.0
+    ],
+    "fnmr": 0.0,
+    "fnmr_ci": [
+      0.0,
+      0.0
+    ],
+    "n_genuine_identities": 15,
+    "n_genuine_pairs": 6000,
+    "n_impostor_identities": 15,
+    "n_impostor_pairs": 6000,
+    "threshold": 0.395263
+  }
+}
