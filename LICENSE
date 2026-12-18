@@ -1,21 +1,27 @@
-MIT License
+IDEM GROUP LICENSE
 
-Copyright (c) 2026 Akash Das
+Copyright (c) 2026 Akash Das, Arghya Bose, Aum Kumar Modi
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+All rights reserved.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+This repository and all its contents — including source code, documentation,
+diagrams, visual assets, evaluation results, configuration and model lists —
+are the property of the Idem project group members named above ("the Group").
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+No part of this repository may be copied, modified, merged, published,
+distributed, sublicensed, sold, or used in any form, in whole or in part,
+without the prior written permission of the Group. Any permitted use must
+credit the Group and must keep this notice.
+
+Third-party components remain under their own licenses. The YuNet and SFace
+model weights referenced in models/MODELS.lock are distributed by OpenCV Zoo
+under the Apache License 2.0 (YuNet upstream is MIT). Python dependencies keep
+their respective licenses. Model weights are not redistributed in this
+repository.
+
+THE REPOSITORY IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+GROUP MEMBERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE REPOSITORY OR THE USE OF ITS CONTENTS.

@@ -39,3 +39,8 @@ artifacts/*
 *.sqlite
 *.sqlite3
 *.parquet
+
+# README visuals are generated diagrams and screenshots with no face data.
+!docs/assets/
+!docs/assets/readme/
+!docs/assets/readme/*.png

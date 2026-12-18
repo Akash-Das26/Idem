@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Idem: modular multi-view face re-identification engine"
 readme = "README.md"
 requires-python = ">=3.11"
-license = "MIT"
+license = "LicenseRef-Idem-Group"
 license-files = ["LICENSE"]
 dependencies = [
   "pydantic>=2.14,<3",
