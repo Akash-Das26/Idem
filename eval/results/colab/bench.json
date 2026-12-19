@@ -1,0 +1,48 @@
+{
+  "backend": "onnx",
+  "not_evidence": false,
+  "evidence_label": "measured run",
+  "hardware": {
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "processor": "x86_64",
+    "python": "3.13.18",
+    "cpu_count": 2,
+    "cpu_model": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+    "ram_gb": 12.67
+  },
+  "model_versions": {
+    "detector": "yunet-2023mar@8f2383e4",
+    "embedder": "sface-2021dec@0ba9fbfa"
+  },
+  "model_sizes": {
+    "detector_mb": 0.233,
+    "embedder_mb": 38.696
+  },
+  "detect_ms": {
+    "p50": 21.425,
+    "p95": 43.881
+  },
+  "embed_ms": {
+    "p50": 39.832,
+    "p95": 45.445
+  },
+  "detect_to_decision_p95_ms": 89.326,
+  "matching_ms": {
+    "1000": {
+      "p50_ms": 0.021,
+      "p95_ms": 0.028
+    },
+    "10000": {
+      "p50_ms": 0.228,
+      "p95_ms": 0.637
+    }
+  },
+  "rss_mb": 231.86,
+  "throughput": {
+    "required_faces_per_s_6_sources_4fps": 24,
+    "estimated_capacity_faces_per_s": 11.19,
+    "note": "capacity = 1000 / (detect_p95 + embed_p95); excludes tracking/IO"
+  },
+  "runs": 20
+}

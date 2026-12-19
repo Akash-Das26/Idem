@@ -95,7 +95,7 @@ A separate anomaly layer watches sequences across sources, flags conflicts for *
 |---|---:|---:|---|---|
 | YuNet detect (320×240 input, 640×640 model input) | 9.936 ms | 13.439 ms | — | stage metric |
 | SFace embed (112×112 crop) | 11.866 ms | 15.443 ms | — | stage metric |
-| Detect → decision (stage sum) | — | **28.882 ms** | ≤ 80 ms per face | **PASS** |
+| Detect → decision (stage sum) | — | **28.882 ms** | ≤ 80 ms per face | **PASS** on target CPU |
 | Matching @ 1,000 templates | 0.007 ms | 0.008 ms | — | scale check |
 | Matching @ 10,000 templates | 0.018 ms | 0.020 ms | ≤ 5 ms | **PASS** |
 | Model footprint (FP32) | 38.93 MB | — | ≤ 40 MB | **PASS** |
@@ -114,6 +114,8 @@ A separate anomaly layer watches sequences across sources, flags conflicts for *
 | Demand for 6 sources @ 4 fps | 24.00 faces/s | One face per frame assumption |
 | Estimated capacity | 34.62 faces/s | `1000 / (detect_p95 + embed_p95)`; excludes tracking and I/O |
 | Estimated headroom | +44% | Estimate only; sustained live-stream CPU was **not measured** |
+
+**Cloud CPU verification (Colab).** A clean clone was installed and verified on a free Colab CPU runtime (2 vCPU Intel Xeon @ 2.20 GHz, 12.67 GB RAM, Python 3.13.18) on 2026-12-19: lint, format, mypy, docs check, 122 tests, both stub demos, the synthetic anomaly scenario (5/5 recall) and the synthetic harness all passed. Efficiency on that 2-vCPU runtime: matching @ 10k p95 **0.637 ms** (PASS) and RSS **231.86 MB** (PASS), but detect → decision p95 **89.33 ms** and estimated capacity **11.19 faces/s** do **not** meet the 80 ms and 24 faces/s targets. Reproduce with [`notebooks/idem_colab_eval.ipynb`](notebooks/idem_colab_eval.ipynb); recorded output: [`eval/results/colab/bench.json`](eval/results/colab/bench.json).
 
 **Comparison of model candidates**
 
@@ -134,7 +136,7 @@ Hashes and source URLs are pinned in [`models/MODELS.lock`](models/MODELS.lock).
 
 | Gate | Target | Measured / status detail | Status |
 |---|---|---|---|
-| Latency p95 (detect → decision) | ≤ 80 ms per face | 28.88 ms | **PASS** |
+| Latency p95 (detect → decision) | ≤ 80 ms per face | 28.88 ms target CPU · 89.33 ms on 2-vCPU Colab | **PASS** on target CPU |
 | Matching @ 10k gallery | ≤ 5 ms | p50 0.018 ms · p95 0.020 ms | **PASS** |
 | Model footprint (FP32) | ≤ 40 MB | 38.93 MB | **PASS** |
 | Security and privacy | Tamper and role tests pass | 122 tests pass · audit chain verifies | **PASS** |
@@ -235,6 +237,8 @@ python -m idem.pipeline.cli demo --source <clip_or_image_folder> --backend onnx 
   --calibration <path_to_calibration.json> --profile camera
 ```
 
+On Colab or Kaggle CPU, open [`notebooks/idem_colab_eval.ipynb`](notebooks/idem_colab_eval.ipynb) to run the same checks and benchmark on a clean clone. A recorded Colab CPU run is in [`eval/results/colab/bench.json`](eval/results/colab/bench.json) and [`docs/RUN_ON_CLOUD.md`](docs/RUN_ON_CLOUD.md).
+
 Without a calibration file, thresholds stay null and the system returns `uncertain` with reason `uncalibrated`. It never emits `match` without calibration.
 
 ```bash
@@ -267,6 +271,7 @@ Details: [`docs/SECURITY.md`](docs/SECURITY.md) · [`docs/PRIVACY_AND_RETENTION.
 ```text
 docs/                       Design docs 00–14, decisions, model cards, progress, final report
 docs/assets/readme/         README visuals: hero, architecture, charts, dashboard screenshot
+notebooks/                  idem_colab_eval.ipynb — clean-clone Colab CPU checks and benchmark
 configs/                    default.yaml, sources.yaml, zones.yaml, model_versions.yaml
 models/MODELS.lock          Pinned model URLs, SHA256 hashes and licenses (weights ignored)
 schemas/observation.schema.json

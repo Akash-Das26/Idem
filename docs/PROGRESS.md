@@ -1,6 +1,6 @@
 # Progress
 
-**Status:** S1–S6 implementation and local verification complete; Stage-1 real-face evaluation is BLOCKED_ON_USER (dataset license/approval). No real personal data was downloaded or used.
+**Status:** S1–S6 implementation, local verification and clean-clone Colab CPU verification complete; Stage-1 real-face evaluation is BLOCKED_ON_USER (dataset license/approval). No real personal data was downloaded or used.
 
 ## Checklist
 
@@ -42,6 +42,7 @@
 | 2026-12-18 | Benchmark matching at 10k | 1st run (50 samples, matrix re-normalized per query) | p95 ~6.0 ms, over 5 ms target |
 | 2026-12-18 | Benchmark matching at 10k | 2nd run (pre-normalized gallery matmul, warm-up, 200 samples) | p95 0.02 ms; pass |
 | 2026-12-18 | ONNX demo on synthetic shapes | Ran YuNet + SFace on synthetic drawings | 0 faces detected (expected); models load and embedder runs; real face detection needs approved face data |
+| 2026-12-19 | Clean-clone Colab CPU verification | Ran checks, tests, demos, scenario, synthetic harness and benchmark on Colab 2-vCPU Xeon (Python 3.13, ONNX Runtime 1.32.0) | All functional checks pass. Efficiency: matching @ 10k p95 0.637 ms PASS; RSS 231.86 MB PASS; detect-to-decision p95 89.326 ms and capacity 11.19 faces/s MISS the 80 ms and 24 faces/s targets on 2 vCPU. Output: `eval/results/colab/bench.json`; details: `docs/RUN_ON_CLOUD.md` |
 
 ## NEXT ACTIONS FOR USER
 

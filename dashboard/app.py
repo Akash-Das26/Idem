@@ -45,7 +45,7 @@ def main() -> None:
         "status": "ok",
         "sources": store.list_sources(),
         "audit_chain_ok": store.verify_audit_chain(),
-        "time_utc": pd.Timestamp.utcnow().isoformat(),
+        "time_utc": pd.Timestamp.now("UTC").isoformat(),
     }
     st.subheader("Health")
     col1, col2 = st.columns([1, 3])
@@ -95,7 +95,7 @@ def main() -> None:
             for d in decisions
             if state == "all" or d["primary_outcome"] == state
         ]
-        st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
 
     with tab_anomalies:
         status = st.selectbox(
@@ -132,7 +132,7 @@ def main() -> None:
 
     with tab_audit:
         st.json({"audit_chain_ok": store.verify_audit_chain(), "rows": len(store.audit_rows())})
-        st.dataframe(pd.DataFrame(store.audit_rows()), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(store.audit_rows()), width="stretch", hide_index=True)
 
     bench_path = ROOT / "eval" / "results" / "bench" / "bench.json"
     if bench_path.exists():

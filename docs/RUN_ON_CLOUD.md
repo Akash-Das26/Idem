@@ -1,6 +1,6 @@
-# Run on Cloud (GPU)
+# Run on Cloud (CPU verification and GPU training)
 
-**Status:** no GPU job has been run (0 GPU hours used). The CPU baseline was evaluated locally with YuNet + SFace. MobileFaceNet/ArcFace fine-tuning is **not started** because the baseline accuracy gate is not yet measured on real face data (blocked on dataset approval).
+**Status:** 0 GPU hours used. A clean-clone verification run completed on a free Colab **CPU** runtime on 2026-12-19 (`notebooks/idem_colab_eval.ipynb`). GPU training is **not started** because the baseline accuracy gate is not yet measured on real face data (blocked on dataset approval). The CPU baseline was evaluated locally with YuNet + SFace.
 
 ## Why no cloud run yet
 
@@ -27,4 +27,35 @@ Run a free GPU notebook (Colab or Kaggle, T4 16 GB) only if the measured CPU bas
 | Fine-tune decision | Only if FNMR at FMR=1e-3 misses the gate; then run the GPU job above |
 | INT8 quantization | After baseline pass; measure FNMR delta <= 1% and size <= 15 MB |
 
-No notebook is committed because no cloud job is scheduled. Required runtime settings when created: T4 GPU, `requirements-train.txt` (to be added with training deps), persistent checkpoint path, seed fixed, output files listed in the job entry.
+## Colab CPU verification run (2026-12-19)
+
+Notebook: `notebooks/idem_colab_eval.ipynb`. Recorded output: `eval/results/colab/bench.json`. Repo commit at run: `32cb3b9`.
+
+**Runtime:** Colab CPU, Intel Xeon @ 2.20 GHz, 2 vCPU, 12.67 GB RAM, Linux x86_64, Python 3.13.18, ONNX Runtime 1.32.0, YuNet + SFace ONNX, 20 timed runs after warm-up.
+
+| Step | Result |
+|---|---|
+| Install from clean clone | PASS |
+| `scripts/fetch_models.py` | PASS: both SHA256 hashes verified |
+| `ruff check`, `ruff format --check`, `mypy`, `scripts/check_docs.py` | PASS |
+| `pytest` | PASS: exit 0; 122 tests pass in the clean-clone local run |
+| `make demo`, `make demo-multi` | PASS: stub outputs labelled not evidence |
+| `scripts/run_scenarios.py` | PASS: 5/5 injected anomalies matched, recall 1.0, 0 false alerts |
+| `scripts/run_eval.py --synthetic-demo` | PASS: FMR/FNMR 0.0, rank-1/5 1.0 (not evidence) |
+
+**Efficiency on the 2-vCPU Colab runtime:**
+
+| Measurement | Value | Target | Result |
+|---|---:|---|---|
+| YuNet detect p50 / p95 | 21.425 / 43.881 ms | — | stage metric |
+| SFace embed p50 / p95 | 39.832 / 45.445 ms | — | stage metric |
+| Detect to decision p95 | 89.326 ms | <= 80 ms per face | **MISSED on 2 vCPU** |
+| Matching @ 1,000 templates p50 / p95 | 0.021 / 0.028 ms | — | scale check |
+| Matching @ 10,000 templates p50 / p95 | 0.228 / 0.637 ms | <= 5 ms | PASS |
+| Estimated capacity | 11.19 faces/s | 24 faces/s for 6 sources @ 4 fps | **MISSED on 2 vCPU** |
+| Process RSS | 231.86 MB | < 800 MB budget | PASS |
+| Model footprint (FP32) | 38.93 MB | <= 40 MB | PASS |
+
+**Reading:** clean install and functional checks pass on Colab CPU. The latency and throughput targets need more CPU cores than the free 2-vCPU runtime provides; the recorded target-machine benchmark (Ryzen 7 8840HS, 16 logical cores) stays the reference for CPU gates. Both runs are measured; neither uses real face accuracy evidence.
+
+A Kaggle CPU or GPU run can use the same commands or notebook cells. No Kaggle run was made. GPU training, if needed later, requires: T4 GPU, `requirements-train.txt` (to be added with training deps), persistent checkpoint path, fixed seed and listed output files.

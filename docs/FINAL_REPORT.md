@@ -102,14 +102,14 @@ Synthetic multi-source scenario (`scripts/run_scenarios.py`): injected AN-01 (cr
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt && pip install -e . --no-deps
-python scripts/fetch_models.py --check
+python scripts/fetch_models.py
 
 make test          # 122 tests
 make lint          # ruff
 make typecheck     # mypy --strict
 make demo          # stub demo (labelled not evidence)
 make demo-multi    # 6 simulated sources, stub backend
-make bench         # CPU benchmark (uses ONNX models if present)
+make bench         # CPU benchmark (requires fetched ONNX models)
 make api           # FastAPI server (set IDEM_*_TOKEN and IDEM_TEMPLATE_KEY)
 make dashboard     # Streamlit dashboard
 
@@ -121,7 +121,7 @@ python -m idem.pipeline.cli demo --source <clip.mp4> --backend onnx \
 ```
 
 ## 9. Compute used
-GPU hours: **0**. All work ran on local CPU. No cloud notebook was launched.
+GPU hours: **0**. Local work ran on CPU. A clean-clone verification run also ran on a free Colab CPU runtime (2 vCPU, Intel Xeon @ 2.20 GHz, 12.67 GB RAM, Python 3.13.18) on 2026-12-19: lint, format, mypy, docs check, 122 tests, both demos, synthetic scenario (5/5 recall) and synthetic harness passed. On that 2-vCPU runtime the measured detect-to-decision p95 was 89.33 ms and estimated capacity was 11.19 faces/s, so the 80 ms latency and 24 faces/s throughput targets are **not met on 2 vCPU**; matching @ 10k p95 was 0.637 ms (PASS) and RSS 231.86 MB (PASS). No GPU training job was run; it stays blocked on dataset approval. Details: `docs/RUN_ON_CLOUD.md`; output: `eval/results/colab/bench.json`.
 
 ## 10. Next steps
 1. Owner completes `docs/DATASET_TERMS.md` license screen and approves data access.
