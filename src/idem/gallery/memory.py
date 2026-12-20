@@ -49,6 +49,8 @@ class InMemoryGallery:
             raise PermissionError("enrollment refused: consent_recorded must be true")
         if not actor:
             raise PermissionError("enrollment refused: actor is required")
+        if not identity_id or not identity_id.strip():
+            raise ValueError("identity_id must be non-empty")
         arr = np.asarray(embeddings, dtype=np.float32)
         if arr.ndim == 1:
             arr = arr.reshape(1, -1)
@@ -56,6 +58,9 @@ class InMemoryGallery:
             raise ValueError("embeddings must be a non-empty (N, dim) array")
         if not np.all(np.isfinite(arr)):
             raise ValueError("embeddings must be finite")
+        existing_dims = {templates.shape[1] for templates in self._templates.values()}
+        if existing_dims and arr.shape[1] not in existing_dims:
+            raise ValueError("embedding dimension must match existing gallery templates")
         if identity_id in self._templates and self._versions[identity_id] != model_version:
             raise ValueError(
                 "model version change requires re-enrollment or deletion of the stale identity"
@@ -82,6 +87,8 @@ class InMemoryGallery:
         scores: list[Candidate] = []
         for identity_id, templates in self._templates.items():
             if model_version is not None and self._versions[identity_id] != model_version:
+                continue
+            if templates.ndim != 2 or templates.shape[1] != q.shape[0]:
                 continue
             best = float(np.max(templates @ q))
             scores.append(Candidate(identity_id=identity_id, score=min(1.0, max(-1.0, best))))

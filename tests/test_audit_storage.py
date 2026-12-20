@@ -72,6 +72,60 @@ def test_enrollment_requires_consent_and_cipher(tmp_path):
     store2.close()
 
 
+def test_cipher_rejects_malformed_payload():
+    cipher = TemplateCipher(TemplateCipher.generate_key())
+    for payload in (b'{"not": "a list"}', b"[]", b'["nan"]'):
+        blob = cipher._fernet.encrypt(payload)
+        with pytest.raises(StorageError):
+            cipher.decrypt(blob)
+    with pytest.raises(StorageError):
+        cipher.decrypt(b"not-a-token")
+
+
+def test_enrollment_rejects_empty_embedding_and_keeps_old_templates_on_encrypt_error(tmp_path):
+    store, cipher = make_store(tmp_path)
+    old = np.array([[0.1, 0.2], [0.3, 0.4]], dtype=np.float32)
+    store.enroll_identity("alice", old, model_version="m1", actor="admin", consent_recorded=True)
+    with pytest.raises(ValueError):
+        store.enroll_identity(
+            "bob",
+            np.zeros((1, 0), dtype=np.float32),
+            model_version="m1",
+            actor="admin",
+            consent_recorded=True,
+        )
+
+    class FlakyCipher:
+        def encrypt(self, embedding: np.ndarray) -> bytes:
+            raise RuntimeError("encryption backend failed")
+
+    original = store._cipher
+    store._cipher = FlakyCipher()  # type: ignore[assignment]
+    with pytest.raises(RuntimeError):
+        store.enroll_identity(
+            "alice",
+            np.ones((2, 2), dtype=np.float32),
+            model_version="m1",
+            actor="admin",
+            consent_recorded=True,
+        )
+    store._cipher = original
+    loaded = store.load_templates("alice")
+    assert len(loaded) == 2
+    assert np.allclose(np.stack(loaded), old)
+    assert cipher is not None
+    store.close()
+
+
+def test_partial_retention_dict_uses_defaults(tmp_path):
+    store, _ = make_store(tmp_path)
+    counts = store.purge(retention_days={"events": 30})
+    assert counts == {"observations": 0, "decisions": 0, "anomalies": 0, "audit": 0}
+    with pytest.raises(ValueError):
+        store.purge(retention_days={"events": -1})
+    store.close()
+
+
 def test_missing_key_env_raises(monkeypatch):
     monkeypatch.delenv("IDEM_TEMPLATE_KEY", raising=False)
     with pytest.raises(StorageError):

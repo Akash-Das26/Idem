@@ -8,13 +8,14 @@ All admin and review actions are audit-logged. See docs/API.md.
 from __future__ import annotations
 
 import hmac
+import math
 import os
 from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal, cast
 
 from fastapi import Body, Depends, FastAPI, Header, HTTPException, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from idem.common.config import load_config, load_yaml
 from idem.common.observation import Observation, validate_record
@@ -32,6 +33,18 @@ class GalleryEnrollRequest(BaseModel):
     embeddings: list[list[float]] = Field(min_length=1)
     model_version: str = Field(min_length=1, max_length=128)
     consent_recorded: bool = False
+
+    @field_validator("embeddings")
+    @classmethod
+    def _validate_embeddings(cls, value: list[list[float]]) -> list[list[float]]:
+        dims = {len(vector) for vector in value}
+        if 0 in dims:
+            raise ValueError("each embedding must contain at least one value")
+        if len(dims) != 1:
+            raise ValueError("all embeddings must have the same dimension")
+        if not all(math.isfinite(item) for vector in value for item in vector):
+            raise ValueError("embeddings must be finite")
+        return value
 
 
 class ReviewRequest(BaseModel):

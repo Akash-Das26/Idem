@@ -184,7 +184,7 @@ def process_image(
     t3 = time.perf_counter()
     try:
         aligned = align_face(image, chosen.landmarks)
-    except (ValueError, cv2.error) as exc:
+    except (ValueError, cv2.error, np.linalg.LinAlgError) as exc:
         record["quality_state"] = "alignment_error"
         record["issues"] = "alignment_error"
         record["error"] = f"alignment_error: {type(exc).__name__}"

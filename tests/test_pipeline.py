@@ -14,7 +14,7 @@ from idem.common.observation import observation_to_record, validate_record
 from idem.common.types import Frame, SourceHealth
 from idem.ingestion.base import frame_hash
 from idem.ingestion.synthetic import SyntheticAdapter, synthetic_image
-from idem.pipeline.enrollment import embed_frame
+from idem.pipeline.enrollment import embed_frame, enroll_from_folder
 from idem.pipeline.factory import build_pipeline
 from idem.pipeline.single_stream import SourceSpec
 
@@ -123,6 +123,16 @@ def test_insufficient_quality_never_matches():
     assert result.decisions
     assert result.decisions[0].result.primary_outcome == "insufficient_quality"
     assert result.decisions[0].result.reason_code == "low_quality_input"
+
+
+def test_enroll_from_folder_checks_consent_before_reading(tmp_path):
+    pipeline = build_pipeline(backend="stub")
+    folder = tmp_path / "gallery"
+    (folder / "person-1").mkdir(parents=True)
+    with pytest.raises(PermissionError):
+        enroll_from_folder(
+            pipeline, folder, actor="tester", consent_recorded=False, profile_name="camera"
+        )
 
 
 def test_schema_validation_on_observation_record():

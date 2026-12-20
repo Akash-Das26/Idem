@@ -154,9 +154,9 @@ class AnomalyConfig(_Base):
 
 
 class RetentionConfig(_Base):
-    events: int = 30
-    anomalies: int = 90
-    audit: int = 365
+    events: int = Field(default=30, ge=0)
+    anomalies: int = Field(default=90, ge=0)
+    audit: int = Field(default=365, ge=0)
 
 
 class PrivacyConfig(_Base):

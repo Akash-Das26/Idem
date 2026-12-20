@@ -14,7 +14,7 @@ from idem.common.types import Frame, SourceHealth
 from idem.detection_quality.yunet import YuNetDetector
 from idem.ingestion.base import frame_hash
 from idem.ingestion.file_adapter import ImageFolderAdapter
-from idem.ingestion.synthetic import SyntheticAdapter, synthetic_image
+from idem.ingestion.synthetic import SyntheticAdapter, synthetic_frame, synthetic_image
 from idem.pipeline.factory import build_pipeline
 from idem.pipeline.single_stream import SourceSpec
 
@@ -44,6 +44,47 @@ def test_one_failing_source_does_not_stop_others():
     assert "source error" in (health["broken-01"].message or "")
     assert health["cam-02"].ok is True
     assert result.decisions  # second source still produced decisions
+
+
+class MidStreamFailAdapter:
+    source_id = "broken-mid-01"
+    source_type = "camera"
+
+    def frames(self) -> Iterator[Frame]:
+        ts = datetime(2026, 12, 20, 10, 0, tzinfo=UTC)
+        for i in range(2):
+            image = synthetic_frame(1, i)
+            yield Frame(
+                source_id=self.source_id,
+                source_type="camera",
+                timestamp=ts + timedelta(seconds=i),
+                effective_time=ts + timedelta(seconds=i),
+                frame_hash=frame_hash(image),
+                image=image,
+                index=i,
+                metadata={"adapter": "mid-stream-fail"},
+            )
+        raise RuntimeError("decoder died mid-stream")
+
+    def health(self) -> SourceHealth:
+        return SourceHealth(
+            source_id=self.source_id, ok=False, frames_emitted=2, message="broken mid-stream"
+        )
+
+
+def test_failed_source_flushes_its_tracks_before_next_source():
+    pipeline = build_pipeline(backend="stub")
+    result = pipeline.run(
+        [
+            SourceSpec(MidStreamFailAdapter(), zone="z1"),
+            SourceSpec(SyntheticAdapter(source_id="cam-next", seed=1, n_frames=15), zone="z2"),
+        ]
+    )
+    source_order = [d.source_id for d in result.decisions]
+    assert source_order[0] == "broken-mid-01"
+    assert "cam-next" in source_order
+    assert source_order.count("broken-mid-01") == 1
+    assert pipeline.tracker.active() == []
 
 
 def test_missing_folder_reports_unhealthy():

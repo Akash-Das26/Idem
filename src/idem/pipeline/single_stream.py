@@ -501,6 +501,13 @@ class SingleStreamPipeline:
                     frame_hash_by_track[track.track_id] = frame.frame_hash
                     emit(track, ended=False)
         except Exception as exc:  # noqa: BLE001 - one failing source must not stop others
+            # Emit pending tracks for the failed source before returning. Otherwise
+            # they stay active and leak into the next source's tracking window.
+            for ended_track in self.tracker.flush_all():
+                try:
+                    emit(ended_track, ended=True)
+                except Exception:  # noqa: BLE001 - preserve the original source error
+                    continue
             health = adapter.health()
             return SourceHealth(
                 source_id=source_id,

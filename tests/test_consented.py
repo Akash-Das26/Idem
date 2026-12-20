@@ -210,6 +210,29 @@ def test_ingest_rejects_repo_tracked_output_dir(tmp_path: Path) -> None:
     assert "outside git-tracked paths" in result.stderr
 
 
+def test_ingest_rejects_repository_root_as_output_dir(tmp_path: Path) -> None:
+    manifest, consents, images = _write_csvs(tmp_path)
+    env = {**os.environ, "IDEM_CONSENT_KEY": Fernet.generate_key().decode()}
+    result = _run(
+        "ingest_consented.py",
+        [
+            "--manifest",
+            str(manifest),
+            "--consents",
+            str(consents),
+            "--images-root",
+            str(images),
+            "--out-dir",
+            str(ROOT),
+            "--lists-out",
+            str(tmp_path / "lists.json"),
+        ],
+        env,
+    )
+    assert result.returncode == 1
+    assert "outside git-tracked paths" in result.stderr
+
+
 def test_delete_refuses_index_path_outside_encrypted_root(tmp_path: Path) -> None:
     out_dir = tmp_path / "consented"
     (out_dir / "encrypted").mkdir(parents=True)

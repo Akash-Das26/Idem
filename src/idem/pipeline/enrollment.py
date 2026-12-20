@@ -38,7 +38,7 @@ def embed_frame(
         try:
             crop = align_face(img, det.landmarks)
             embeddings.append(pipeline.embedder.embed(crop[None, ...])[0])
-        except (ValueError, np.linalg.LinAlgError):
+        except (ValueError, np.linalg.LinAlgError, cv2.error):
             continue
     return embeddings
 
@@ -52,6 +52,10 @@ def enroll_from_folder(
     profile_name: str = "camera",
 ) -> dict[str, int]:
     """Enroll subfolders (one identity per subfolder) into the pipeline gallery."""
+    if not consent_recorded:
+        raise PermissionError("enrollment refused: consent_recorded must be true")
+    if not actor:
+        raise PermissionError("enrollment refused: actor is required")
     root = Path(folder)
     if not root.exists():
         raise FileNotFoundError(f"gallery folder not found: {root}")

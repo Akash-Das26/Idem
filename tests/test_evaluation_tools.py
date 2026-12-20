@@ -154,6 +154,29 @@ def test_process_image_isolates_alignment_error(tmp_path: Path) -> None:
     assert record["error"].startswith("alignment_error")
 
 
+def test_process_image_isolates_linalg_alignment_error(tmp_path: Path, monkeypatch) -> None:
+    image_path = tmp_path / "face.png"
+    _write_test_image(image_path)
+    landmarks = [(8.0, 8.0), (48.0, 8.0), (28.0, 28.0), (12.0, 48.0), (44.0, 48.0)]
+
+    def fail_alignment(*args: object, **kwargs: object) -> np.ndarray:
+        raise np.linalg.LinAlgError("svd did not converge")
+
+    monkeypatch.setattr("idem.evaluation.face_runner.align_face", fail_alignment)
+    record = process_image(
+        "img-linalg",
+        "person1",
+        image_path,
+        detector=_FakeDetector(landmarks),  # type: ignore[arg-type]
+        gate=_FakeGate(),  # type: ignore[arg-type]
+        embedder=_FakeEmbedder(),  # type: ignore[arg-type]
+        profile=_profile(),
+    )
+    assert record["quality_state"] == "alignment_error"
+    assert record["embedding"] is None
+    assert record["error"].startswith("alignment_error")
+
+
 def test_process_image_isolates_embedding_error(tmp_path: Path) -> None:
     image_path = tmp_path / "face.png"
     _write_test_image(image_path)

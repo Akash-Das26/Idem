@@ -171,6 +171,20 @@ def test_enrollment_actor_is_server_derived(client):
     assert enroll_rows[-1]["actor"] == "admin:admin"
 
 
+def test_enrollment_rejects_empty_or_ragged_embeddings(client):
+    for embeddings in ([[]], [[1.0, 0.0], [1.0]]):
+        payload = {
+            "identity_id": "alice",
+            "embeddings": embeddings,
+            "model_version": "m1",
+            "consent_recorded": True,
+        }
+        response = client.post(
+            "/v1/gallery/identities", json=payload, headers=headers("admin-token")
+        )
+        assert response.status_code == 422
+
+
 def test_models_endpoint(client):
     response = client.get("/v1/models", headers=headers("reviewer-token"))
     assert response.status_code == 200

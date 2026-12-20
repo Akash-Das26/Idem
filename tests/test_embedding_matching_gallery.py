@@ -64,6 +64,33 @@ def test_gallery_requires_consent_and_actor():
         gallery.enroll("x", v, actor="", model_version="m1", consent_recorded=True)
 
 
+def test_gallery_rejects_mixed_dimensions_and_empty_identity():
+    gallery = InMemoryGallery()
+    gallery.enroll(
+        "alice",
+        np.ones(4, dtype=np.float32),
+        actor="admin",
+        model_version="m1",
+        consent_recorded=True,
+    )
+    with pytest.raises(ValueError):
+        gallery.enroll(
+            "bob",
+            np.ones(3, dtype=np.float32),
+            actor="admin",
+            model_version="m1",
+            consent_recorded=True,
+        )
+    with pytest.raises(ValueError):
+        gallery.enroll(
+            "",
+            np.ones(4, dtype=np.float32),
+            actor="admin",
+            model_version="m1",
+            consent_recorded=True,
+        )
+
+
 def test_gallery_never_compares_model_versions():
     gallery = InMemoryGallery()
     v = np.ones(4, dtype=np.float32)

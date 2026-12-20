@@ -149,6 +149,10 @@ def validate_manifest(
 
 def _check_out_dir(out_dir: Path) -> None:
     resolved = out_dir.resolve()
+    if resolved == ROOT:
+        raise ConsentError(
+            "consented data must live outside git-tracked paths; use a folder under data/"
+        )
     if ROOT in resolved.parents:
         rel = resolved.relative_to(ROOT)
         if not rel.parts or rel.parts[0] != "data":

@@ -57,9 +57,22 @@ class TemplateCipher:
         try:
             plain = self._fernet.decrypt(blob)
             values = json.loads(plain.decode("utf-8"))
-        except (InvalidToken, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            if not isinstance(values, list) or not values:
+                raise StorageError("template payload is not a non-empty list")
+            arr = np.asarray(values, dtype=np.float32)
+        except StorageError:
+            raise
+        except (
+            InvalidToken,
+            UnicodeDecodeError,
+            json.JSONDecodeError,
+            TypeError,
+            ValueError,
+        ) as exc:
             raise StorageError("template decryption failed") from exc
-        return np.asarray(values, dtype=np.float32)
+        if arr.ndim != 1 or not np.all(np.isfinite(arr)):
+            raise StorageError("template payload must be a finite 1-D embedding")
+        return arr
 
 
 SCHEMA = """
@@ -288,7 +301,7 @@ class SqliteStore:
                 1 if record.get("quality_warning") else 0,
                 1 if record.get("review_required") else 0,
                 canonical_json(record),
-                record.get("created_at", utcnow().isoformat()),
+                record.get("created_at") or utcnow().isoformat(),
             ),
         )
         self._conn.commit()
@@ -328,7 +341,7 @@ class SqliteStore:
                 record.get("explanation"),
                 canonical_json(record.get("evidence", {})),
                 record.get("review_status", "pending"),
-                record.get("created_at"),
+                record.get("created_at") or utcnow().isoformat(),
             ),
         )
         self._conn.commit()
@@ -425,10 +438,12 @@ class SqliteStore:
             raise PermissionError("enrollment refused: actor is required")
         if self._cipher is None:
             raise StorageError("template cipher not configured")
+        if not identity_id or not identity_id.strip():
+            raise ValueError("identity_id must be non-empty")
         arr = np.asarray(embeddings, dtype=np.float32)
         if arr.ndim == 1:
             arr = arr.reshape(1, -1)
-        if arr.ndim != 2 or arr.shape[0] == 0 or not np.all(np.isfinite(arr)):
+        if arr.ndim != 2 or arr.shape[0] == 0 or arr.shape[1] == 0 or not np.all(np.isfinite(arr)):
             raise ValueError("embeddings must be a non-empty finite (N, dim) array")
         existing = self._conn.execute(
             "SELECT model_version FROM gallery_identities WHERE identity_id = ?", (identity_id,)
@@ -437,30 +452,37 @@ class SqliteStore:
             raise ValueError(
                 "model version change requires re-enrollment or deletion of the stale identity"
             )
+        # Encrypt before touching the database so an encryption failure cannot leave
+        # a partially replaced template set or an open transaction.
+        encrypted = [self._cipher.encrypt(embedding) for embedding in arr]
         now = utcnow().isoformat()
-        if existing is None:
-            self._conn.execute(
-                "INSERT INTO gallery_identities (identity_id, model_version, consent_recorded, "
-                "enrolled_by, created_at) VALUES (?, ?, 1, ?, ?)",
-                (identity_id, model_version, actor, now),
-            )
-        else:
-            self._conn.execute(
-                "DELETE FROM gallery_templates WHERE identity_id = ?", (identity_id,)
-            )
-        for embedding in arr:
-            self._conn.execute(
-                "INSERT INTO gallery_templates (template_id, identity_id, template_blob, "
-                "model_version, created_at) VALUES (?, ?, ?, ?, ?)",
-                (
-                    str(uuid.uuid4()),
-                    identity_id,
-                    self._cipher.encrypt(embedding),
-                    model_version,
-                    now,
-                ),
-            )
-        self._conn.commit()
+        try:
+            if existing is None:
+                self._conn.execute(
+                    "INSERT INTO gallery_identities (identity_id, model_version, consent_recorded, "
+                    "enrolled_by, created_at) VALUES (?, ?, 1, ?, ?)",
+                    (identity_id, model_version, actor, now),
+                )
+            else:
+                self._conn.execute(
+                    "DELETE FROM gallery_templates WHERE identity_id = ?", (identity_id,)
+                )
+            for blob in encrypted:
+                self._conn.execute(
+                    "INSERT INTO gallery_templates (template_id, identity_id, template_blob, "
+                    "model_version, created_at) VALUES (?, ?, ?, ?, ?)",
+                    (
+                        str(uuid.uuid4()),
+                        identity_id,
+                        blob,
+                        model_version,
+                        now,
+                    ),
+                )
+            self._conn.commit()
+        except Exception:
+            self._conn.rollback()
+            raise
         self.append_audit(
             {
                 "event": "gallery_enroll",
@@ -555,7 +577,11 @@ class SqliteStore:
         self, now: datetime | None = None, retention_days: dict[str, int] | None = None
     ) -> dict[str, int]:
         now = now or utcnow()
-        days = retention_days or {"events": 30, "anomalies": 90, "audit": 365}
+        days = {"events": 30, "anomalies": 90, "audit": 365, **(retention_days or {})}
+        for key in ("events", "anomalies", "audit"):
+            value = days[key]
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise ValueError(f"retention days for {key} must be a non-negative integer")
         event_cutoff = (now - timedelta(days=days["events"])).isoformat()
         anomaly_cutoff = (now - timedelta(days=days["anomalies"])).isoformat()
         audit_cutoff = (now - timedelta(days=days["audit"])).isoformat()
