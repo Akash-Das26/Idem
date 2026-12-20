@@ -38,6 +38,7 @@ from idem.common.decision import PolicyConfig  # noqa: E402
 from idem.common.time import utcnow  # noqa: E402
 from idem.decision.policy import decide  # noqa: E402
 from idem.evaluation.calibration import calibrate, roc_summary, write_calibration  # noqa: E402
+from idem.evaluation.degradations import EVAL_DEGRADATIONS  # noqa: E402
 from idem.evaluation.face_runner import (  # noqa: E402
     extract_faces,
     latency_probe,
@@ -122,6 +123,9 @@ def _quality_stats(
     insufficient = states.count("insufficient")
     low_quality = states.count("low_quality")
     usable = states.count("usable")
+    processing_errors = sum(
+        1 for state in states if state in ("alignment_error", "embedding_error")
+    )
     passed = int(sum(1 for idx in embedding_index if idx >= 0))
     return {
         "images": images,
@@ -130,6 +134,8 @@ def _quality_stats(
         "no_face": no_face,
         "decode_error": decode_error,
         "detection_failure_rate": (no_face + decode_error) / images,
+        "processing_errors": processing_errors,
+        "processing_error_rate": processing_errors / images,
         "insufficient_quality": insufficient,
         "insufficient_quality_rate": insufficient / images,
         "low_quality": low_quality,
@@ -494,6 +500,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--skip-fairness", action="store_true")
     parser.add_argument("--subset-note", default=None)
     args = parser.parse_args(argv)
+    if not args.skip_robustness:
+        requested = [
+            item.strip() for item in args.robustness_degradations.split(",") if item.strip()
+        ]
+        unknown = [name for name in requested if name not in EVAL_DEGRADATIONS]
+        if unknown:
+            raise SystemExit(
+                "unknown robustness degradation(s): "
+                f"{', '.join(unknown)}; available: {', '.join(sorted(EVAL_DEGRADATIONS))}"
+            )
 
     started_at = time.perf_counter()
     cfg = load_config()

@@ -182,11 +182,25 @@ def process_image(
         return record
 
     t3 = time.perf_counter()
-    aligned = align_face(image, chosen.landmarks)
-    record["align_ms"] = round((time.perf_counter() - t3) * 1000.0, 3)
+    try:
+        aligned = align_face(image, chosen.landmarks)
+    except (ValueError, cv2.error) as exc:
+        record["quality_state"] = "alignment_error"
+        record["issues"] = "alignment_error"
+        record["error"] = f"alignment_error: {type(exc).__name__}"
+        return record
+    finally:
+        record["align_ms"] = round((time.perf_counter() - t3) * 1000.0, 3)
     t4 = time.perf_counter()
-    embedding = embedder.embed(aligned)[0]
-    record["embed_ms"] = round((time.perf_counter() - t4) * 1000.0, 3)
+    try:
+        embedding = embedder.embed(aligned)[0]
+    except Exception as exc:  # noqa: BLE001 - one bad image must not abort the run
+        record["quality_state"] = "embedding_error"
+        record["issues"] = "embedding_error"
+        record["error"] = f"embedding_error: {type(exc).__name__}"
+        return record
+    finally:
+        record["embed_ms"] = round((time.perf_counter() - t4) * 1000.0, 3)
     record["embedding"] = [float(v) for v in embedding]
     return record
 
@@ -310,6 +324,9 @@ def extract_faces(
         ),
         "usable": int(sum(1 for r in records if r["quality_state"] == "usable")),
         "low_quality": int(sum(1 for r in records if r["quality_state"] == "low_quality")),
+        "processing_errors": int(
+            sum(1 for r in records if r["quality_state"] in ("alignment_error", "embedding_error"))
+        ),
         "wall_seconds": round(wall_s, 3),
         "images_per_second": round(len(records) / wall_s, 3),
         "workers": workers,

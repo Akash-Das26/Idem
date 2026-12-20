@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
+import cv2
 import numpy as np
 
+from idem.common.types import FaceDetection
+from idem.detection_quality.base import QualityProfile
 from idem.evaluation.degradations import EVAL_DEGRADATIONS, perspective
-from idem.evaluation.face_runner import load_attributes, load_identity_map
+from idem.evaluation.face_runner import load_attributes, load_identity_map, process_image
 from idem.evaluation.metrics import dir_at_far
 from idem.evaluation.report_writer import percentile_stats
 from idem.evaluation.splits import make_splits, split_hash
@@ -63,3 +67,91 @@ def test_percentile_stats_ignores_nan() -> None:
     assert stats["n"] == 3
     assert stats["p50"] == 2.0
     assert percentile_stats([])["n"] == 0
+
+
+class _FakeDetector:
+    def __init__(self, landmarks: list[tuple[float, float]]) -> None:
+        self.landmarks = landmarks
+
+    def detect(self, image: np.ndarray) -> list[FaceDetection]:
+        return [
+            FaceDetection(
+                bbox=(8.0, 8.0, 48.0, 48.0),
+                landmarks=self.landmarks,
+                confidence=0.99,
+            )
+        ]
+
+
+class _FakeGate:
+    def assess(self, image: np.ndarray, det: FaceDetection, profile: Any) -> Any:
+        return type(
+            "Quality",
+            (),
+            {"state": "usable", "score": 0.9, "issues": [], "passed_gate": True},
+        )()
+
+
+class _FakeEmbedder:
+    def embed(self, aligned: np.ndarray) -> np.ndarray:
+        return np.ones((1, 4), dtype=np.float32)
+
+
+class _BrokenEmbedder:
+    def embed(self, aligned: np.ndarray) -> np.ndarray:
+        raise RuntimeError("embedding backend failed")
+
+
+def _profile() -> QualityProfile:
+    return QualityProfile(
+        name="camera",
+        min_face_px=1.0,
+        max_yaw=45.0,
+        max_pitch=30.0,
+        blur_floor=1.0,
+        min_score=0.0,
+        low_quality_floor=0.0,
+    )
+
+
+def _write_test_image(path: Path) -> None:
+    image = np.full((64, 64, 3), 128, dtype=np.uint8)
+    assert cv2.imwrite(str(path), image)
+
+
+def test_process_image_isolates_alignment_error(tmp_path: Path) -> None:
+    image_path = tmp_path / "face.png"
+    _write_test_image(image_path)
+    record = process_image(
+        "img1",
+        "person1",
+        image_path,
+        detector=_FakeDetector([(1.0, 1.0)] * 4),  # type: ignore[arg-type]
+        gate=_FakeGate(),  # type: ignore[arg-type]
+        embedder=_FakeEmbedder(),  # type: ignore[arg-type]
+        profile=_profile(),
+    )
+    assert record["detected"] is True
+    assert record["quality_state"] == "alignment_error"
+    assert record["embedding"] is None
+    assert "alignment_error" in record["issues"]
+    assert record["error"].startswith("alignment_error")
+
+
+def test_process_image_isolates_embedding_error(tmp_path: Path) -> None:
+    image_path = tmp_path / "face.png"
+    _write_test_image(image_path)
+    landmarks = [(8.0, 8.0), (48.0, 8.0), (28.0, 28.0), (12.0, 48.0), (44.0, 48.0)]
+    record = process_image(
+        "img2",
+        "person1",
+        image_path,
+        detector=_FakeDetector(landmarks),  # type: ignore[arg-type]
+        gate=_FakeGate(),  # type: ignore[arg-type]
+        embedder=_BrokenEmbedder(),  # type: ignore[arg-type]
+        profile=_profile(),
+    )
+    assert record["detected"] is True
+    assert record["quality_state"] == "embedding_error"
+    assert record["embedding"] is None
+    assert record["error"].startswith("embedding_error")

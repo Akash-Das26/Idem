@@ -43,7 +43,7 @@ Measured on CelebA aligned subset `subset2000-v1`: 2,000/10,177 identities (seed
 | INT8 footprint/accuracy | <= 15 MB; FNMR drop <= 1% abs | Not produced (needs a gate pass and separate quantisation run) | NOT STARTED |
 | Stability 30-min soak | No crash; RSS growth <= 10% | Not run; 6-source synthetic stub run functional | NOT MEASURED |
 | Anomaly layer | Recall >= 90%; benign false-alert <= 5% | Synthetic scenario: recall 1.0 (5/5), false-alert 0.0 | PASS (synthetic scenario) |
-| Security | Encrypted templates, audit chain verifies, no raw frames, tests pass | 130 tests pass; tamper tests pass; no raw frames by default | PASS |
+| Security | Encrypted templates, audit chain verifies, no raw frames, tests pass | 135 tests pass; tamper tests pass; no raw frames by default | PASS |
 
 ## Attempts log
 

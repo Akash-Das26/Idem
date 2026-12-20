@@ -10,7 +10,7 @@ from __future__ import annotations
 import hmac
 import os
 from collections.abc import Callable
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated, Any, Literal, cast
 
 from fastapi import Body, Depends, FastAPI, Header, HTTPException, Query
@@ -126,12 +126,16 @@ def create_app(store: SqliteStore | None = None) -> FastAPI:
             "insufficient_quality",
         ):
             raise HTTPException(status_code=422, detail="invalid state")
+        since_utc: str | None = None
         if since is not None:
             try:
-                datetime.fromisoformat(since.replace("Z", "+00:00"))
+                parsed = datetime.fromisoformat(since.replace("Z", "+00:00"))
             except ValueError as exc:
                 raise HTTPException(status_code=422, detail="invalid since timestamp") from exc
-        items = get_store().list_decisions(source=source, state=state, since=since)
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=UTC)
+            since_utc = parsed.astimezone(UTC).isoformat()
+        items = get_store().list_decisions(source=source, state=state, since=since_utc)
         return {"count": len(items), "decisions": items}
 
     @app.get("/v1/anomalies")

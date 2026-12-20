@@ -134,6 +134,9 @@ def test_ingest_encrypts_and_delete_removes_person(tmp_path: Path) -> None:
     assert not (out_dir / "encrypted" / "P001").exists()
     log = json.loads((out_dir / "deletion_log.json").read_text(encoding="utf-8"))
     assert log[-1]["deleted_count"] == 4
+    after_lists = json.loads(lists.read_text(encoding="utf-8"))
+    assert "splits" not in after_lists
+    assert "split_hash" not in after_lists
 
 
 def test_ingest_rejects_missing_consent_and_bad_key(tmp_path: Path) -> None:
@@ -205,3 +208,61 @@ def test_ingest_rejects_repo_tracked_output_dir(tmp_path: Path) -> None:
     )
     assert result.returncode == 1
     assert "outside git-tracked paths" in result.stderr
+
+
+def test_delete_refuses_index_path_outside_encrypted_root(tmp_path: Path) -> None:
+    out_dir = tmp_path / "consented"
+    (out_dir / "encrypted").mkdir(parents=True)
+    victim = tmp_path / "victim.txt"
+    victim.write_text("must stay", encoding="utf-8")
+    index = {
+        "entries": [
+            {
+                "image_id": "P001-x",
+                "person_id": "P001",
+                "consent_id": "C1",
+                "sha256": "abc",
+                "encrypted_path": "../victim.txt",
+                "conditions": {},
+            }
+        ],
+        "people": ["P001"],
+        "person_count": 1,
+        "image_count": 1,
+    }
+    (out_dir / "encrypted_index.json").write_text(json.dumps(index), encoding="utf-8")
+    result = _run(
+        "delete_consented.py",
+        ["--out-dir", str(out_dir), "--person-id", "P001"],
+        dict(os.environ),
+    )
+    assert result.returncode == 1
+    assert "outside encrypted root" in result.stderr
+    assert victim.read_text(encoding="utf-8") == "must stay"
+
+
+def test_ingest_duplicate_bytes_across_people_leaves_no_orphan_file(tmp_path: Path) -> None:
+    manifest, consents, images = _write_csvs(tmp_path)
+    # Give P002 the same bytes as P001's first image.
+    (images / "P002" / "img0.png").write_bytes((images / "P001" / "img0.png").read_bytes())
+    env = {**os.environ, "IDEM_CONSENT_KEY": Fernet.generate_key().decode()}
+    out_dir = tmp_path / "consented"
+    result = _run(
+        "ingest_consented.py",
+        [
+            "--manifest",
+            str(manifest),
+            "--consents",
+            str(consents),
+            "--images-root",
+            str(images),
+            "--out-dir",
+            str(out_dir),
+            "--lists-out",
+            str(tmp_path / "lists.json"),
+        ],
+        env,
+    )
+    assert result.returncode == 1
+    assert "duplicate image bytes" in result.stderr
+    assert not (out_dir / "encrypted" / "P002").exists()

@@ -103,6 +103,8 @@ def validate_manifest(
     missing = [c for c in REQUIRED_MANIFEST if c not in rows[0]]
     if missing:
         raise ConsentError(f"manifest CSV missing columns: {missing}")
+    if min_images < 1:
+        raise ConsentError("min-images must be at least 1")
     root = images_root.resolve()
     seen_paths: set[str] = set()
     validated: list[dict[str, Any]] = []
@@ -200,12 +202,8 @@ def ingest(
         data = path.read_bytes()
         digest = hashlib.sha256(data).hexdigest()
         image_id = f"{row['person_id']}-{digest[:12]}"
-        token = fernet.encrypt(data)
         target_dir = encrypted_root / row["person_id"]
-        target_dir.mkdir(parents=True, exist_ok=True)
         target = target_dir / f"{digest[:16]}.enc"
-        target.write_bytes(token)
-        os.chmod(target, 0o600)
         entry = {
             "image_id": image_id,
             "person_id": row["person_id"],
@@ -217,23 +215,27 @@ def ingest(
             "notes": row.get("notes", ""),
             "source_filename": path.name,
         }
+        if digest in known_hashes:
+            old = next(item for item in entries if item["sha256"] == digest)
+            if (old["person_id"], old["consent_id"]) != (
+                entry["person_id"],
+                entry["consent_id"],
+            ):
+                raise ConsentError(
+                    "duplicate image bytes across different person/consent: "
+                    f"{old['person_id']} and {entry['person_id']}"
+                )
+            # Same person and consent: refresh metadata without re-encrypting.
+            old.update({**entry, "encrypted_path": old["encrypted_path"]})
+            added.append(entry)
+            continue
+        token = fernet.encrypt(data)
+        target_dir.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(token)
+        os.chmod(target, 0o600)
         added.append(entry)
-        if digest not in known_hashes:
-            entries.append(entry)
-            known_hashes.add(digest)
-        else:
-            for old in entries:
-                if old["sha256"] == digest:
-                    if (old["person_id"], old["consent_id"]) != (
-                        entry["person_id"],
-                        entry["consent_id"],
-                    ):
-                        raise ConsentError(
-                            "duplicate image bytes across different person/consent: "
-                            f"{old['person_id']} and {entry['person_id']}"
-                        )
-                    # Same person and consent: refresh condition tags.
-                    old.update(entry)
+        entries.append(entry)
+        known_hashes.add(digest)
     people = sorted({entry["person_id"] for entry in entries})
     splits = make_splits(people, seed=seed)
     index = {
@@ -282,15 +284,23 @@ def ingest(
 def decrypt_entry(index_path: Path, image_id: str, output_path: Path) -> Path:
     """Utility used by tests/authorised review: decrypt one indexed image."""
     index = json.loads(index_path.read_text(encoding="utf-8"))
+    encrypted_root = (index_path.parent / "encrypted").resolve()
     for entry in index["entries"]:
         if entry["image_id"] == image_id:
-            token = (index_path.parent / entry["encrypted_path"]).read_bytes()
+            candidate = (index_path.parent / entry["encrypted_path"]).resolve()
+            if encrypted_root not in candidate.parents:
+                raise ConsentError("refusing to decrypt an entry outside encrypted root")
+            token = candidate.read_bytes()
             try:
                 raw = _fernet().decrypt(token)
             except InvalidToken as exc:
                 raise ConsentError("cannot decrypt entry: wrong key or tampered data") from exc
             output_path.parent.mkdir(parents=True, exist_ok=True)
             output_path.write_bytes(raw)
+            try:
+                os.chmod(output_path, 0o600)
+            except OSError:
+                pass
             return output_path
     raise ConsentError(f"unknown image_id: {image_id}")
 

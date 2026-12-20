@@ -10,7 +10,7 @@
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Akash-Das26/Idem/ci.yml?branch=main&style=flat-square&label=ci&labelColor=070b17)](https://github.com/Akash-Das26/Idem/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11--3.13-22d3ee?style=flat-square&labelColor=070b17)
-![Tests](https://img.shields.io/badge/tests-130%20passing-34d399?style=flat-square&labelColor=070b17)
+![Tests](https://img.shields.io/badge/tests-135%20passing-34d399?style=flat-square&labelColor=070b17)
 ![License](https://img.shields.io/badge/license-Idem%20Group%20License-f472b6?style=flat-square&labelColor=070b17)
 ![Status](https://img.shields.io/badge/status-prototype%20%C2%B7%20FNMR%20gate%20miss-f87171?style=flat-square&labelColor=070b17)
 
@@ -139,7 +139,7 @@ A separate anomaly layer watches sequences across sources, flags conflicts for *
 | Estimated capacity (Stage-1 probe) | 46.10 faces/s | Single-process estimate; clean extraction 45.97 images/s with 10 workers |
 | Estimated headroom | +44% (benchmark) / +92% (Stage-1) | Estimates only; sustained live-stream CPU was **not measured** |
 
-**Cloud CPU verification (Colab).** A clean clone was installed and verified on a free Colab CPU runtime (2 vCPU Intel Xeon @ 2.20 GHz, 12.67 GB RAM, Python 3.13.18) on 2026-12-19: lint, format, mypy, docs check, tests (122 at that run; 130 now), both stub demos, the synthetic anomaly scenario (5/5 recall) and the synthetic harness all passed. Efficiency on that 2-vCPU runtime: matching @ 10k p95 **0.637 ms** (PASS) and RSS **231.86 MB** (PASS), but detect → decision p95 **89.33 ms** and estimated capacity **11.19 faces/s** do **not** meet the 80 ms and 24 faces/s targets. Reproduce with [notebooks/idem_colab_eval.ipynb](notebooks/idem_colab_eval.ipynb); recorded output: [eval/results/colab/bench.json](eval/results/colab/bench.json).
+**Cloud CPU verification (Colab).** A clean clone was installed and verified on a free Colab CPU runtime (2 vCPU Intel Xeon @ 2.20 GHz, 12.67 GB RAM, Python 3.13.18) on 2026-12-19: lint, format, mypy, docs check, tests (122 at that run; 135 now), both stub demos, the synthetic anomaly scenario (5/5 recall) and the synthetic harness all passed. Efficiency on that 2-vCPU runtime: matching @ 10k p95 **0.637 ms** (PASS) and RSS **231.86 MB** (PASS), but detect → decision p95 **89.33 ms** and estimated capacity **11.19 faces/s** do **not** meet the 80 ms and 24 faces/s targets. Reproduce with [notebooks/idem_colab_eval.ipynb](notebooks/idem_colab_eval.ipynb); recorded output: [eval/results/colab/bench.json](eval/results/colab/bench.json).
 
 **Comparison of model candidates**
 
@@ -171,7 +171,7 @@ Hashes and source URLs are pinned in [models/MODELS.lock](models/MODELS.lock). W
 | Fairness slices | Per-attribute report; >1.5x flagged | 40 attributes; 15 flagged groups (coarse labels) | **REPORTED** (indicative) |
 | Sanity checks (Section 5) | All applicable pass | 7 pass · 0 fail · 1 skipped (LFW) | **PASS** (1 skipped) |
 | Calibration procedure | Fit on validation only; test touched once | Thresholds fit on val pairs only; frozen threshold 0.371719; margin 0.1 | **PASS** |
-| Security and privacy | Tamper and role tests pass | 130 tests pass · audit chain verifies | **PASS** |
+| Security and privacy | Tamper and role tests pass | 135 tests pass · audit chain verifies | **PASS** |
 | Anomaly layer (synthetic) | Recall ≥ 0.90 · false alerts ≤ 0.05 | 1.00 / 0.00 | **PASS** (synthetic) |
 | INT8 quantisation | ≤ 15 MB · FNMR drop ≤ 1 pt | Not produced | **NOT STARTED** |
 | Stability 30-minute soak | RSS growth ≤ 10% | Not run | **NOT MEASURED** |
@@ -350,7 +350,7 @@ Key references: [docs/00_project_charter.md](docs/00_project_charter.md) · [doc
 | Area | Status | Next gate |
 |---|---|---|
 | CPU pipeline (S1–S6) | Done | Keep green in CI |
-| Unit, contract, property, failure, security tests | Done — 130 passing | Add tests with new behaviour |
+| Unit, contract, property, failure, security tests | Done — 135 passing | Add tests with new behaviour |
 | Local benchmark and synthetic scenario | Done and recorded | Re-run on hardware changes |
 | Real-face Stage-1 evaluation (CelebA subset) | **Done — primary FNMR gate missed** (13.76% vs ≤ 5%); open-set rank-1 91.65% PASS | Review [REPORT.md](eval/results/celeba-subset2000-v1/REPORT.md); full set / unaligned originals not run |
 | Fine-tune remedy (MobileFaceNet + ArcFace) | Script and notebook ready; **BLOCKED_ON_USER** (approval + GPU) | Approve GPU run on Colab/Kaggle T4; log attempt and re-evaluate on frozen split |

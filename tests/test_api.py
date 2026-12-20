@@ -175,3 +175,30 @@ def test_models_endpoint(client):
     response = client.get("/v1/models", headers=headers("reviewer-token"))
     assert response.status_code == 200
     assert "active" in response.json()
+
+
+def test_decisions_since_is_normalized_to_utc(client):
+    store: SqliteStore = client.app.state.store
+    for decision_id, created_at in (
+        ("dec-1", "2026-12-18T09:00:00+00:00"),
+        ("dec-2", "2026-12-18T10:00:00+00:00"),
+    ):
+        store.insert_decision(
+            {
+                "decision_id": decision_id,
+                "created_at": created_at,
+                "primary_outcome": "no_match",
+            }
+        )
+    headers_reviewer = headers("reviewer-token")
+    exact = client.get("/v1/decisions?since=2026-12-18T10:00:00Z", headers=headers_reviewer)
+    assert exact.status_code == 200
+    assert [item["decision_id"] for item in exact.json()["decisions"]] == ["dec-2"]
+
+    offset = client.get("/v1/decisions?since=2026-12-18T05:30:00-05:00", headers=headers_reviewer)
+    assert offset.status_code == 200
+    assert offset.json()["count"] == 0
+
+    naive = client.get("/v1/decisions?since=2026-12-18T10:00:00", headers=headers_reviewer)
+    assert naive.status_code == 200
+    assert [item["decision_id"] for item in naive.json()["decisions"]] == ["dec-2"]

@@ -60,7 +60,7 @@ Stage-1 development run `subset2000-v1`: CelebA aligned images (`img_align_celeb
 | Stability 30-min soak | No crash; RSS growth <= 10% | Not run; 6-source synthetic stub run functional | NOT MEASURED |
 | Anomaly layer | Recall >= 90%; benign false-alert <= 5% | Synthetic scenario: recall 1.0 (5/5), false-alert rate 0.0 (0/5) | PASS (synthetic scenario) |
 | Calibration | Fit on validation only; test touched once | Thresholds fit on 5,987 genuine / 5,986 impostor val pairs; test opened once; frozen threshold 0.371719; margin 0.1 | PASS (procedure) |
-| Security | Encrypted templates, audit chain verifies, no raw frames, tests pass | 130 pytest tests pass; tamper tests pass; no raw frames by default | PASS |
+| Security | Encrypted templates, audit chain verifies, no raw frames, tests pass | 135 pytest tests pass; tamper tests pass; no raw frames by default | PASS |
 
 Decision-level stats (all 6,296 non-gallery test images through the 1:N policy): match 66.03% (precision 99.09%, 4,119/4,157 correct), no_match 21.36%, uncertain 12.45%, insufficient_quality 0.16%. Error analysis: 8 false matches, 778 false non-matches (775 with no quality flag, 3 low quality). Sanity parity vs OpenCV: cosine 0.9999991; embedding determinism max diff 0.0; shuffled-label FNMR 0.996 / FMR 0.0035.
 
@@ -125,7 +125,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt && pip install -e . --no-deps
 python scripts/fetch_models.py
 
-make test          # 130 tests
+make test          # 135 tests
 make lint          # ruff
 make typecheck     # mypy --strict
 make demo          # stub demo (labelled not evidence)
@@ -171,7 +171,7 @@ python -m idem.pipeline.cli demo --source <clip.mp4> --backend onnx \
 Fine-tune on a cloud GPU (blocked until owner approval): `notebooks/idem_finetune_colab.ipynb` or `scripts/finetune_mobilefacenet.py --help`; see `docs/RUN_ON_CLOUD.md`.
 
 ## 9. Compute used
-GPU hours: **0**. Local Stage-1 evaluation ran on CPU on 2026-12-19/20: 39,632 images processed at 45.97 images/s (862 s extraction with 10 workers), 8 synthetic robustness slices, 40-attribute fairness, latency/RAM probe and final report/plots in about 45 s from saved faces. A clean-clone verification run also ran on a free Colab CPU runtime (2 vCPU, Intel Xeon @ 2.20 GHz, 12.67 GB RAM, Python 3.13.18) on 2026-12-19: lint, format, mypy, docs check, 122 tests at that time (now 130), both demos, synthetic scenario (5/5 recall) and synthetic harness passed. On that 2-vCPU runtime the measured detect-to-decision p95 was 89.33 ms and estimated capacity was 11.19 faces/s, so the 80 ms latency and 24 faces/s throughput targets are **not met on 2 vCPU**; matching @ 10k p95 was 0.637 ms (PASS) and RSS 231.86 MB (PASS). No GPU training job was run; it stays blocked on owner approval. Details: `docs/RUN_ON_CLOUD.md`; output: `eval/results/colab/bench.json`.
+GPU hours: **0**. Local Stage-1 evaluation ran on CPU on 2026-12-19/20: 39,632 images processed at 45.97 images/s (862 s extraction with 10 workers), 8 synthetic robustness slices, 40-attribute fairness, latency/RAM probe and final report/plots in about 45 s from saved faces. A clean-clone verification run also ran on a free Colab CPU runtime (2 vCPU, Intel Xeon @ 2.20 GHz, 12.67 GB RAM, Python 3.13.18) on 2026-12-19: lint, format, mypy, docs check, 122 tests at that time (now 135), both demos, synthetic scenario (5/5 recall) and synthetic harness passed. On that 2-vCPU runtime the measured detect-to-decision p95 was 89.33 ms and estimated capacity was 11.19 faces/s, so the 80 ms latency and 24 faces/s throughput targets are **not met on 2 vCPU**; matching @ 10k p95 was 0.637 ms (PASS) and RSS 231.86 MB (PASS). No GPU training job was run; it stays blocked on owner approval. Details: `docs/RUN_ON_CLOUD.md`; output: `eval/results/colab/bench.json`.
 
 ## 10. Next steps
 1. Review `eval/results/celeba-subset2000-v1/REPORT.md` and `docs/MODEL_CARD.md`; do not deploy the failing baseline.

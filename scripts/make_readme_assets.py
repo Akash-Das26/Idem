@@ -700,7 +700,7 @@ def make_gates() -> None:
         (
             "Security and privacy",
             "tamper + role tests pass",
-            "130 tests pass · audit chain verifies",
+            "135 tests pass · audit chain verifies",
             "PASS",
             GREEN,
         ),

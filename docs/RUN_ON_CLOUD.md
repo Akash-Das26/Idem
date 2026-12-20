@@ -67,7 +67,7 @@ Notebook: `notebooks/idem_colab_eval.ipynb`. Recorded output: `eval/results/cola
 | Install from clean clone | PASS |
 | `scripts/fetch_models.py` | PASS: both SHA256 hashes verified |
 | `ruff check`, `ruff format --check`, `mypy`, `scripts/check_docs.py` | PASS |
-| `pytest` | PASS: exit 0; 122 tests passed at that run (now 130) |
+| `pytest` | PASS: exit 0; 122 tests passed at that run (now 135) |
 | `make demo`, `make demo-multi` | PASS: stub outputs labelled not evidence |
 | `scripts/run_scenarios.py` | PASS: 5/5 injected anomalies matched, recall 1.0, 0 false alerts |
 | `scripts/run_eval.py --synthetic-demo` | PASS: FMR/FNMR 0.0, rank-1/5 1.0 (not evidence) |

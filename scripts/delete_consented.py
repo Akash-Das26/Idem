@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
+CONDITION_TAGS = ("lighting", "angle_deg", "distance_m", "occlusion", "device")
 
 
 def delete(
@@ -38,8 +39,9 @@ def delete(
     if not index_path.exists():
         raise FileNotFoundError(f"index not found: {index_path}")
     index: dict[str, Any] = json.loads(index_path.read_text(encoding="utf-8"))
+    encrypted_root = (out_dir / "encrypted").resolve()
+    matched: list[tuple[dict[str, Any], Path]] = []
     keep: list[dict[str, Any]] = []
-    deleted: list[dict[str, Any]] = []
     for entry in index.get("entries", []):
         match = False
         if person_id and entry.get("person_id") == person_id:
@@ -51,8 +53,17 @@ def delete(
         if not match:
             keep.append(entry)
             continue
-        encrypted_path = out_dir / entry["encrypted_path"]
-        existed = encrypted_path.exists()
+        rel_path = entry.get("encrypted_path")
+        if not rel_path:
+            raise ValueError("index entry has no encrypted_path")
+        candidate = (out_dir / rel_path).resolve()
+        # Never follow an index entry outside the encrypted data root.
+        if candidate == encrypted_root or encrypted_root not in candidate.parents:
+            raise ValueError(f"refusing to delete outside encrypted root: {rel_path}")
+        matched.append((entry, candidate))
+    deleted: list[dict[str, Any]] = []
+    for entry, encrypted_path in matched:
+        existed = encrypted_path.is_file()
         if existed:
             encrypted_path.unlink()
         deleted.append(
@@ -74,7 +85,22 @@ def delete(
     index["people"] = people
     index["person_count"] = len(people)
     index["image_count"] = len(keep)
+    index["condition_values"] = {
+        tag: sorted(
+            {
+                value
+                for item in keep
+                for value in [str(item.get("conditions", {}).get(tag, ""))]
+                if value
+            }
+        )
+        for tag in CONDITION_TAGS
+    }
     index_path.write_text(json.dumps(index, indent=2, sort_keys=True), encoding="utf-8")
+    try:
+        os.chmod(index_path, 0o600)
+    except OSError:
+        pass
     record = {
         "deleted_at": datetime.now(UTC).isoformat(),
         "reason": reason,
@@ -93,6 +119,10 @@ def delete(
         log = json.loads(log_path.read_text(encoding="utf-8"))
     log.append(record)
     log_path.write_text(json.dumps(log, indent=2, sort_keys=True), encoding="utf-8")
+    try:
+        os.chmod(log_path, 0o600)
+    except OSError:
+        pass
     if lists_path and lists_path.exists():
         lists = json.loads(lists_path.read_text(encoding="utf-8"))
         removed = {entry.get("image_id") for entry in deleted if entry.get("image_id")}
@@ -104,6 +134,7 @@ def delete(
             else:
                 identities[person] = remaining
         lists.pop("splits", None)
+        lists.pop("split_hash", None)
         lists["note"] = "Deletion run applied; rebuild splits with a new seed after any withdrawal."
         lists_path.write_text(json.dumps(lists, indent=2, sort_keys=True), encoding="utf-8")
     return record

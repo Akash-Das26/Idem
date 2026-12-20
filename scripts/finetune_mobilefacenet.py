@@ -470,6 +470,13 @@ def train(args: argparse.Namespace) -> int:
     label_map = {identity: index for index, identity in enumerate(train_identities)}
     if len(train_identities) < 2:
         raise SystemExit("need at least 2 train identities with cached crops")
+    if args.batch_size < 2:
+        raise SystemExit("--batch-size must be at least 2 (BatchNorm needs more than 1 sample)")
+    if len(train_entries) < args.batch_size:
+        raise SystemExit(
+            f"need at least --batch-size={args.batch_size} train images with cached crops "
+            f"(got {len(train_entries)}); lower --batch-size or use more identities"
+        )
     _log(
         f"device={device} train_images={len(train_entries)} train_ids={len(train_identities)} "
         f"val_images={len(val_entries)}"
@@ -505,7 +512,7 @@ def train(args: argparse.Namespace) -> int:
         batch_size=args.batch_size,
         shuffle=True,
         num_workers=args.workers,
-        drop_last=len(train_entries) >= args.batch_size,
+        drop_last=True,
         pin_memory=device.type == "cuda",
         generator=torch.Generator().manual_seed(seed + start_epoch),
     )

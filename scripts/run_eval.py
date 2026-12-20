@@ -81,9 +81,23 @@ def main(argv: list[str] | None = None) -> int:
         if not args.npz:
             raise SystemExit("give --npz PATH or --synthetic-demo")
         data = np.load(args.npz, allow_pickle=False)
+        for key in ("embeddings", "identities", "image_ids"):
+            if key not in data:
+                raise SystemExit(f"npz is missing required array: {key}")
         embeddings = np.asarray(data["embeddings"], dtype=np.float32)
         identities = [str(v) for v in data["identities"].tolist()]
         image_ids = [str(v) for v in data["image_ids"].tolist()]
+        if embeddings.ndim != 2 or embeddings.shape[0] == 0:
+            raise SystemExit("embeddings must be a non-empty 2D array")
+        if not (len(identities) == len(image_ids) == embeddings.shape[0]):
+            raise SystemExit(
+                "embeddings, identities and image_ids must have the same length "
+                f"(got {embeddings.shape[0]}, {len(identities)}, {len(image_ids)})"
+            )
+        if len(set(image_ids)) != len(image_ids):
+            raise SystemExit("image_ids must be unique")
+        if not np.all(np.isfinite(embeddings)):
+            raise SystemExit("embeddings contain NaN or infinite values")
         model_version = args.model_version
         dataset = args.dataset
     if model_version.startswith("stub-"):
@@ -100,6 +114,11 @@ def main(argv: list[str] | None = None) -> int:
     s_hash = write_splits(out / "splits.json", splits, {"seed": args.seed, "dataset": dataset})
     val_ids = [i for i, s in splits.items() if s == "val"]
     test_ids = [i for i, s in splits.items() if s == "test"]
+    if len(val_ids) < 2 or len(test_ids) < 2:
+        raise SystemExit(
+            "not enough identities for validation/test verification pairs "
+            f"(val={len(val_ids)}, test={len(test_ids)}); need at least 2 in each split"
+        )
 
     val_pairs = score_pairs(
         make_pairs(
