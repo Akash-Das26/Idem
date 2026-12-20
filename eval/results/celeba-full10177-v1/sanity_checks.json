@@ -1,0 +1,65 @@
+{
+  "embedding_determinism": {
+    "max_abs_diff": 0.0,
+    "n_compared": 10,
+    "note": "Freshly re-embedded sample must match stored embeddings (max abs diff <= 1e-5).",
+    "passed": true
+  },
+  "lfw_sanity": {
+    "note": "LFW was not downloaded: the official site was unreachable on 2026-12-19 and the dataset has no clear licence/terms. Skipped pending owner decision (docs/DATASET_TERMS.md).",
+    "passed": null,
+    "status": "SKIPPED"
+  },
+  "pair_determinism": {
+    "note": "Regenerating val and test pairs with the same seeds must give identical lists.",
+    "passed": true
+  },
+  "pair_leakage": {
+    "identity_counts": {
+      "test": 1507,
+      "train": 7152,
+      "val": 1518
+    },
+    "identity_overlap": {
+      "train_test": 0,
+      "train_val": 0,
+      "val_test": 0
+    },
+    "note": "No identity may appear in two splits, and every pair image must belong to its pair split.",
+    "pair_images_wrong_split_or_missing_identity": 0,
+    "passed": true
+  },
+  "preprocessing_parity": {
+    "detection_count_mismatches": 0,
+    "max_landmark_diff_px": 1.3e-05,
+    "min_bbox_iou": 0.999999515,
+    "min_embedding_cosine": 0.999997972,
+    "n_compared": 10,
+    "note": "Our detector resizes the frame to 640x640 internally; OpenCV FaceDetectorYN was given the same resized frame. Embeddings compared with cv2.FaceRecognizerSF.",
+    "passed": true
+  },
+  "self_match": {
+    "max_abs_deviation_from_1": 2.4e-07,
+    "min_self_similarity": 0.99999982,
+    "n_sampled": 200,
+    "note": "Same L2-normalized embedding compared with itself must give cosine ~1.0.",
+    "passed": true
+  },
+  "shuffled_labels": {
+    "fmr_at_threshold": 0.003,
+    "fnmr_at_threshold": 0.9975,
+    "mean_score_impostor": 0.097096,
+    "mean_score_shuffled_genuine": 0.09636,
+    "n_genuine": 2000,
+    "n_impostor": 2000,
+    "n_pairs_scored": 4000,
+    "note": "After shuffling identity labels, same-label pairs are random pairs: FNMR should collapse (>= 0.5) and genuine/impostor score means should be close.",
+    "passed": true
+  },
+  "split_determinism": {
+    "note": "Repeated split generation with the same seed must give the same hash.",
+    "passed": true,
+    "rerun_split_hash": "19b1b73615571bca0feca1c939ca8ba306f999395b86cb1a004c660d27a8d338",
+    "split_hash": "19b1b73615571bca0feca1c939ca8ba306f999395b86cb1a004c660d27a8d338"
+  }
+}

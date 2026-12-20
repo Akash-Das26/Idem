@@ -18,9 +18,9 @@
 </div>
 
 > ### 🚨 REALITY CHECK // 2026-12-20
-> **This is a verified CPU prototype, not a deployed face-recognition product.** Stage-1 evaluation ran on a **2,000-identity subset of CelebA aligned stills** (39,632 images; not the full benchmark). The YuNet + SFace baseline **misses the primary accuracy gate**: FNMR@FMR=1e-3 = **13.76%** against a target of ≤ 5%. Open-set rank-1 is **91.65%** (target ≥ 90%, PASS), unknown-probe FAR is **26.96%** (flagged warning), and efficiency targets PASS on the target CPU. LFW sanity was **skipped** (terms unclear); the full 10,177-identity set and unaligned originals were **not run**; GPU fine-tuning is **BLOCKED_ON_USER**. No model is approved for deployment.
+> **This is a verified CPU prototype, not a deployed face-recognition product.** Stage-1 evaluation now covers the **full 10,177-identity CelebA aligned dataset** (202,599 images). The YuNet + SFace baseline **misses two accuracy gates**: FNMR@FMR=1e-3 = **10.23%** against a target of ≤ 5%, and open-set rank-1 is **89.18%** against a target of ≥ 90%. Unknown-probe FAR is **60.53%** (flagged warning). Latency, RAM, footprint and throughput targets PASS on the target CPU. Robustness slices were run only on the 2,000-identity subset archive (7 of 8 weak); LFW sanity was **skipped** (terms unclear); unaligned originals were **not run**; GPU fine-tuning is **BLOCKED_ON_USER** (no local GPU or PyTorch). No model is approved for deployment.
 
-**Source of truth:** [face_reidentification_vision_blueprint.pdf](face_reidentification_vision_blueprint.pdf) · **Progress:** [docs/PROGRESS.md](docs/PROGRESS.md) · **Full report:** [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md) · **Stage-1 report:** [eval/results/celeba-subset2000-v1/REPORT.md](eval/results/celeba-subset2000-v1/REPORT.md)
+**Source of truth:** [face_reidentification_vision_blueprint.pdf](face_reidentification_vision_blueprint.pdf) · **Progress:** [docs/PROGRESS.md](docs/PROGRESS.md) · **Full report:** [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md) · **Stage-1 full report:** [eval/results/celeba-full10177-v1/REPORT.md](eval/results/celeba-full10177-v1/REPORT.md) · **Subset archive:** [eval/results/celeba-subset2000-v1/REPORT.md](eval/results/celeba-subset2000-v1/REPORT.md)
 
 ---
 
@@ -28,18 +28,18 @@
 
 | Signal | Actual result | Verdict |
 |---|---|---|
-| FNMR @ FMR=1e-3 (quality-passing test pairs) | **13.76%** · 95% CI [11.30%, 16.38%] | 🔴 **FAIL** — target ≤ 5% |
-| FNMR @ FMR=1e-2 / 1e-4 | **9.29%** / **18.02%** | 🟣 reported |
-| Open-set rank-1 / rank-5 | **91.65%** / **94.80%** · 4,985 known probes | 🟢 **PASS** — target ≥ 90% |
-| Unknown-probe FAR (frozen verification threshold) | **26.96%** · 172/638 | 🟡 **FLAGGED** warning |
-| 1:N decisions over 6,296 non-gallery test images | match **66.03%** · no_match 21.36% · uncertain 12.45% · insufficient 0.16% | 🟣 match precision **99.09%** |
-| Detection failure / quality rejection | 0.048% / 0.16% | 🟣 reported |
-| Stage-1 latency p95 (200 faces, 2 ORT threads) | **24.05 ms** · p50 21.19 ms | 🟢 **PASS** — target ≤ 80 ms |
+| FNMR @ FMR=1e-3 (quality-passing test pairs) | **10.23%** · 95% CI [8.96%, 11.39%] | 🔴 **FAIL** — target ≤ 5% |
+| FNMR @ FMR=1e-2 / 1e-4 | **6.79%** / **12.36%** | 🟣 reported |
+| Open-set rank-1 / rank-5 | **89.18%** / **92.80%** · 22,796 known probes | 🔴 **FAIL** — target ≥ 90% |
+| Unknown-probe FAR (frozen verification threshold) | **60.53%** · 1,790/2,957 | 🟡 **FLAGGED** warning |
+| 1:N decisions over 28,877 non-gallery test images | match **64.65%** · no_match 11.60% · uncertain 23.57% · insufficient 0.18% | 🟣 match precision **98.03%** |
+| Detection failure / quality rejection | 0.07% / 0.185% overall (test 0.06% / 0.170%) | 🟣 reported |
+| Stage-1 latency p95 (200 faces, 2 ORT threads) | **28.18 ms** · p50 23.52 ms | 🟢 **PASS** — target ≤ 80 ms |
 | Matching @ 10k templates p95 | **0.02 ms** | 🟢 **PASS** — target ≤ 5 ms |
 | Model footprint (FP32 ONNX) | **38.93 MB** | 🟢 **PASS** — target ≤ 40 MB |
-| Throughput estimate (single process) | **46.10 faces/s** | 🟢 **PASS estimate** — target ≥ 24 faces/s |
+| Throughput estimate (single process) | **41.30 faces/s** | 🟢 **PASS estimate** — target ≥ 24 faces/s |
 | Sanity checks | **7 pass · 0 fail · 1 skipped (LFW)** | 🟢 **PASS** (1 skipped) |
-| Robustness / fairness slices | 7 of 8 weak · 15 of 40 attribute groups flagged | 🟡 reported |
+| Robustness / fairness slices | Full run: fairness 10 flags (9 groups); robustness skipped · subset archive: 7 of 8 weak | 🟡 reported |
 | Tests / security scan | **147 tests pass** · bandit 0 medium/high · pip-audit 0 known vulns | 🟢 **PASS** |
 
 > 🎨 **About the hero image:** it is procedural futuristic artwork generated for this README. It is **illustrative, not evidence**. Every chart below is rendered from the committed result JSON files or real evaluation plots.
@@ -98,7 +98,7 @@ A separate anomaly layer watches sequences across sources, flags conflicts for *
 | **Cosine similarity** | For two unit vectors, cosine similarity is their dot product. It measures angle, not probability. | One matrix multiply against pre-normalized gallery templates |
 | **Threshold + margin** | A match needs the top score above a cutoff **and** a safe gap above the runner-up. | Null thresholds return `uncertain` with reason `uncalibrated`; no silent default |
 | **FMR / FNMR** | FMR = share of impostor pairs wrongly accepted. FNMR = share of genuine pairs wrongly rejected. Report both at a fixed operating point. | Calibration targets FMR on validation pairs only; test is held out |
-| **Why precision can look high while FNMR is bad** | Precision asks “of matches, how many were right?” FNMR asks “of same-person pairs, how many did we reject?” A cautious threshold can keep precision high while rejecting many genuine pairs. | Match precision 99.09%, yet FNMR 13.76% — both are true. Unknown FAR 26.96% is the open-set risk. |
+| **Why precision can look high while FNMR is bad** | Precision asks “of matches, how many were right?” FNMR asks “of same-person pairs, how many did we reject?” A cautious threshold can keep precision high while rejecting many genuine pairs. | Match precision 98.03%, yet FNMR 10.23% — both are true. Unknown FAR 60.53% is the open-set risk. |
 | **Quality gate** | Tiny, blurry, side-turned or occluded faces produce weak embeddings and false confidence. Reject early. | Size ratio, Laplacian blur, landmark pose, occlusion heuristic, detector confidence |
 | **Anomaly layer** | One person appearing in two places in an impossible time is an inconsistency signal, not a verdict. | AN-01..AN-05 cross-observation checks → review queue |
 | **Encrypted template + hash chain** | Encrypt stored templates so a leaked database is not a face database. Chain audit entries with SHA256 so edits break the chain. | Fernet key from `IDEM_TEMPLATE_KEY`; `verify_audit_chain()` detects tampering |
@@ -108,46 +108,50 @@ A separate anomaly layer watches sequences across sources, flags conflicts for *
 
 ## 📊 // STAGE-1 MISSION CONTROL // ACTUAL RUN
 
+> **Visual note:** the dashboard image above is the archived `subset2000-v1` visual. The tables below use the newer **full 10,177-identity run** (`full10177-v1`).
+
 <div align="center">
-<img src="docs/assets/readme/mission_control.png" alt="Actual Stage-1 mission control results" width="100%" />
+<img src="docs/assets/readme/mission_control.png" alt="Archived subset Stage-1 mission control visual" width="100%" />
 </div>
 
-> **Development benchmark, possibly optimistic.** Run `subset2000-v1`: 2,000 of 10,177 identities (seed 99), aligned `img_align_celeba` stills, 39,632 images, identity-disjoint splits **1,379 / 282 / 339** train / val / test, test **6,567 images** (339 test identities). Raw images and embeddings stay in gitignored `data/`; only metrics, IDs, hashes, plots and report are committed.
+> **Development benchmark, possibly optimistic.** Run `full10177-v1`: all 10,177 identities, aligned `img_align_celeba` stills, 202,599 images, identity-disjoint splits **7,152 / 1,518 / 1,507** train / val / test, test **30,082 images** (1,507 test identities). Extraction took 3,954.881 s with 14 workers; the full run used `--skip-robustness`, so robustness slices come from the subset archive. Raw images and embeddings stay in gitignored `data/`; only metrics, IDs, hashes, plots and report are committed.
 
-**Run facts:** 12,000 held-out test pairs (6,000 genuine + 6,000 impostor) · open-set gallery 271 identities · 4,985 known probes · 638 unknown probes · frozen validation threshold **0.371719**, margin **0.1** · `split_hash` and pair hashes match the committed split files.
+**Run facts:** 12,000 held-out test pairs (6,000 genuine + 6,000 impostor; 5,980 / 5,978 quality-passing) · open-set gallery 1,205 identities · 22,796 known probes · 2,957 unknown probes · frozen validation threshold **0.377642**, margin **0.08** · `split_hash` and pair hashes match the committed split files.
 
 | Verification gate (test, validation-fitted thresholds) | Result | Status |
 |---|---|---|
-| FNMR @ FMR=1e-3, quality-passing pairs (ROC) | **13.76%** [11.30%, 16.38%] (5,983 genuine / 5,980 impostor pairs) | 🔴 **FAIL** (target ≤ 5%) |
-| FNMR @ FMR=1e-2 / 1e-4, quality-passing pairs | 9.29% / 18.02% | 🟣 reported |
-| Frozen validation threshold 0.371719, margin 0.1 | test FMR 0.134% [0.050%, 0.234%] · test FNMR 13.00% [10.45%, 15.62%] | 🟣 reported |
-| Open-set rank-1 (quality-passing probes) | **91.65%** (4,985 known probes, 271 gallery identities) · rank-5 94.80% | 🟢 **PASS** (target ≥ 90%) |
-| Open-set unknown-probe FAR at frozen threshold | **26.96%** (172/638) — warning | 🟡 flagged |
-| DIR@FAR=1e-3; 1:N decision outcomes (6,296 non-gallery test images) | 79.18%; match 66.03% (precision 99.09%), no_match 21.36%, uncertain 12.45%, insufficient_quality 0.16% | 🟣 reported |
-| Detection failure / quality rejection | 19/39,632 (0.048%; test 0.061%); quality rejection 0.16% overall, 0.152% test | 🟣 reported |
+| FNMR @ FMR=1e-3, quality-passing pairs (ROC) | **10.23%** [8.96%, 11.39%] (5,980 genuine / 5,978 impostor pairs) | 🔴 **FAIL** (target ≤ 5%) |
+| FNMR @ FMR=1e-2 / 1e-4, quality-passing pairs | 6.79% / 12.36% | 🟣 reported |
+| Frozen validation threshold 0.377642, margin 0.08 | test FMR 0.067% [0.016%, 0.149%] · test FNMR 10.54% [9.28%, 11.71%] | 🟣 reported |
+| Open-set rank-1 (quality-passing probes) | **89.18%** (22,796 known probes, 1,205 gallery identities) · rank-5 92.80% | 🔴 **FAIL** (target ≥ 90%) |
+| Open-set unknown-probe FAR at frozen threshold | **60.53%** (1,790/2,957) — warning | 🟡 flagged |
+| DIR@FAR=1e-3; 1:N decision outcomes (28,877 non-gallery test images) | 8.89%; match 64.65% (precision 98.03%), no_match 11.60%, uncertain 23.57%, insufficient_quality 0.18% | 🟣 reported |
+| Detection failure / quality rejection | 138/202,599 (0.068%; test 19/30,082 = 0.063%); quality rejection 0.185% overall, 0.170% test | 🟣 reported |
 
-> **Read this before quoting numbers:** SFace pretraining may overlap CelebA, so results may be optimistic. Celebrity aligned stills are not CCTV, hostel or drone footage. This is a 2,000-identity subset, not the full benchmark. The baseline fails the primary accuracy gate and must not be deployed.
+> **Read this before quoting numbers:** SFace pretraining may overlap CelebA, so results may be optimistic. Celebrity aligned stills are not CCTV, hostel or drone footage. The full aligned dataset is measured, but unaligned originals are not. The baseline fails two accuracy gates and must not be deployed.
 
 ---
 
 ## 🧪 // VERIFICATION // REALITY CHECK
 
+> **Visual note:** this dashboard image is the archived subset visual; the table and captions below use the full run.
+
 <div align="center">
-<img src="docs/assets/readme/verification_dashboard.png" alt="Verification dashboard with actual test operating points" width="100%" />
+<img src="docs/assets/readme/verification_dashboard.png" alt="Archived subset verification dashboard" width="100%" />
 </div>
 
 | Validation-fitted target | Threshold | All-pairs test FNMR / FMR | Quality-passing test FNMR / FMR |
 |---|---:|---|---|
-| FMR = 1e-2 | 0.303074 | 9.57% / 0.95% | 9.31% / 0.95% |
-| FMR = 1e-3 | 0.371719 | 13.25% / 0.13% | 13.00% / 0.134% |
-| FMR = 1e-4 | 0.416023 | 16.35% / 0.03% | 16.11% / 0.033% |
+| FMR = 1e-2 | 0.305919 | 7.50% / 0.83% | 7.19% / 0.84% |
+| FMR = 1e-3 | 0.377642 | 10.83% / 0.07% | 10.54% / 0.067% |
+| FMR = 1e-4 | 0.458649 | 18.12% / 0.00% | 17.84% / 0.00% |
 
 <div align="center">
 <img src="docs/assets/readme/actual_roc.png" alt="Actual ROC curve from the Stage-1 test run" width="49%" />
 <img src="docs/assets/readme/actual_score_histogram.png" alt="Actual genuine vs impostor score histogram from the Stage-1 test run" width="49%" />
 </div>
 
-<p align="center"><sub>Raw evaluation plots regenerated from the actual test pairs. Fix applied in this deep scan: the SVG writer no longer emits duplicate <code>font-size</code> attributes, so browsers render these plots correctly.</sub></p>
+<p align="center"><sub>Plot images above are archived subset visuals; the full-run ROC/DET SVG plots are in <a href="eval/results/celeba-full10177-v1/">eval/results/celeba-full10177-v1/</a>. The SVG writer no longer emits duplicate <code>font-size</code> attributes.</sub></p>
 
 ### ✅ Sanity checks // Section 5
 
@@ -169,21 +173,25 @@ A separate anomaly layer watches sequences across sources, flags conflicts for *
 <img src="docs/assets/readme/decision_flow.png" alt="Actual 1:N decision flow and reason codes" width="100%" />
 </div>
 
-| Decision outcome (6,296 non-gallery test queries) | Count | Share | Mean what |
-|---|---:|---:|---|
-| 🟢 MATCH | 4,157 | 66.03% | clears calibrated threshold + margin; precision 99.09% (4,119 correct, 8 false) |
-| 🩷 NO MATCH | 1,345 | 21.36% | below threshold; 778 false non-matches among genuine pairs |
-| 🟡 UNCERTAIN | 784 | 12.45% | top candidates too close; system refuses to guess |
-| 🟣 INSUFFICIENT QUALITY | 10 | 0.16% | rejected before matching |
+> **Visual note:** the decision-flow image above is the archived subset visual; the table below is the full run.
 
-**Unknown probes through the 1:N policy:** 1,305 unknown queries → 25 matched (**1.92%**), 299 uncertain (22.91%), 977 no-match (74.87%), 4 insufficient (0.31%). The verification-threshold unknown-probe FAR of **26.96%** (172/638) is still a warning: review the threshold and margin before any candidate-search use.
+| Decision outcome (28,877 non-gallery test queries) | Count | Share | Mean what |
+|---|---:|---:|---|
+| 🟢 MATCH | 18,670 | 64.65% | clears calibrated threshold + margin; precision 98.03% (18,302 correct, 368 false) |
+| 🩷 NO MATCH | 3,351 | 11.60% | below threshold; 630 false non-matches among genuine pairs |
+| 🟡 UNCERTAIN | 6,805 | 23.57% | top candidates too close; system refuses to guess |
+| 🟣 INSUFFICIENT QUALITY | 51 | 0.18% | rejected before matching |
+
+**Unknown probes through the 1:N policy:** 6,035 unknown queries → 257 matched (**4.26%**), 3,357 uncertain (55.63%), 2,416 no-match (40.03%), 5 insufficient (0.08%). The verification-threshold unknown-probe FAR of **60.53%** (1,790/2,957) is a warning: review the threshold and margin before any candidate-search use.
 
 ---
 
-## 🌪️ // ROBUSTNESS // 8 SYNTHETIC STRESS SLICES
+## 🌪️ // ROBUSTNESS // 8 SYNTHETIC STRESS SLICES (SUBSET ARCHIVE)
+
+> **Scope:** the full 10,177-identity run skipped robustness (`--skip-robustness`). The table and plot below are measured on the `subset2000-v1` test split (6,567 images).
 
 <div align="center">
-<img src="docs/assets/readme/robustness_heatmap.png" alt="Synthetic robustness slices for Stage-1 face evaluation" width="100%" />
+<img src="docs/assets/readme/robustness_heatmap.png" alt="Synthetic robustness slices from the subset archive" width="100%" />
 </div>
 
 | Slice (synthetic degradation, test images) | FNMR @ frozen threshold | FMR | Quality rejection | Detection failure | Flag |
@@ -203,31 +211,35 @@ A separate anomaly layer watches sequences across sources, flags conflicts for *
 
 ## 🧬 // FAIRNESS // COARSE ATTRIBUTE SLICES
 
+> **Visual note:** the fairness chart above is the archived subset visual. The table below uses the full 10,177-identity run.
+
 <div align="center">
-<img src="docs/assets/readme/fairness_slices.png" alt="Coarse fairness slices across CelebA attributes" width="100%" />
+<img src="docs/assets/readme/fairness_slices.png" alt="Coarse fairness slices from the subset archive" width="100%" />
 </div>
 
-| Flagged group (top ratios) | Metric | Group rate | Overall rate | Ratio | Pair count |
+| Flagged group (full run) | Metric | Group rate | Overall rate | Ratio | Pair count |
 |---|---|---:|---:|---:|---:|
-| Blurry · positive | FMR | 0.43% | 0.134% | ×3.22 | 464 |
-| Wearing_Necklace · positive | FMR | 0.32% | 0.134% | ×2.43 | 616 |
-| Rosy_Cheeks · positive | FMR | 0.31% | 0.134% | ×2.32 | 322 |
-| Wearing_Earrings · positive | FMR | 0.29% | 0.134% | ×2.13 | 1,051 |
-| Arched_Eyebrows · positive | FMR | 0.28% | 0.134% | ×2.07 | 1,445 |
-| Straight_Hair · positive | FMR | 0.27% | 0.134% | ×2.00 | 1,119 |
-| Wearing_Hat · positive | FNMR | 25.69% | 13.00% | ×1.98 | 327 |
-| Bushy_Eyebrows · positive | FMR | 0.25% | 0.134% | ×1.87 | 801 |
-| Pale_Skin · positive | FNMR | 23.30% | 13.00% | ×1.79 | 279 |
-| Blond_Hair · positive | FMR | 0.24% | 0.134% | ×1.78 | 840 |
+| Blurry · positive | FMR | 0.516% | 0.0669% | ×7.70 | 388 |
+| Blurry · positive | FNMR | 21.87% | 10.54% | ×2.08 | 407 |
+| Receding_Hairline · positive | FMR | 0.207% | 0.0669% | ×3.09 | 483 |
+| Wearing_Necktie · positive | FMR | 0.206% | 0.0669% | ×3.08 | 486 |
+| Attractive · positive | FMR | 0.143% | 0.0669% | ×2.14 | 2,789 |
+| Young · negative | FMR | 0.130% | 0.0669% | ×1.94 | 1,538 |
+| Bangs · positive | FMR | 0.119% | 0.0669% | ×1.78 | 841 |
+| Blond_Hair · positive | FMR | 0.116% | 0.0669% | ×1.73 | 866 |
+| Oval_Face · positive | FMR | 0.106% | 0.0669% | ×1.58 | 1,887 |
+| Smiling · positive | FMR | 0.101% | 0.0669% | ×1.51 | 2,979 |
 
-> **Caveat:** 40 coarse CelebA attributes measured, **15 flagged groups** at >1.5× the overall FNMR or FMR. Labels are coarse CelebA annotations, not a demographic fairness claim. Real consent-based demographic validation is still required.
+> **Caveat:** 40 coarse CelebA attributes measured on the full run, **10 flags across 9 groups** at >1.5× the overall FNMR or FMR. Labels are coarse CelebA annotations, not a demographic fairness claim. Real consent-based demographic validation is still required.
 
 ---
 
 ## ⚡ // EFFICIENCY // CPU-FIRST GAUGES
 
+> **Visual note:** the gauges image is the archived subset visual; full-run values are in the table below.
+
 <div align="center">
-<img src="docs/assets/readme/efficiency_gauges.png" alt="CPU efficiency gauges against target budgets" width="100%" />
+<img src="docs/assets/readme/efficiency_gauges.png" alt="CPU efficiency gauges from the subset archive" width="100%" />
 </div>
 
 **Benchmark machine:** AMD Ryzen 7 8840HS (16 logical cores), 30.63 GB RAM, Linux x86_64, Python 3.12.3, ONNX Runtime 1.32.0, 2 intra-op threads, 20 timed runs after warm-up. Source: [eval/results/bench/bench.json](eval/results/bench/bench.json).
@@ -239,11 +251,11 @@ A separate anomaly layer watches sequences across sources, flags conflicts for *
 | YuNet detect (320×240 input, 640×640 model input) | 9.936 ms | 13.439 ms | — | stage metric |
 | SFace embed (112×112 crop) | 11.866 ms | 15.443 ms | — | stage metric |
 | Detect → decision (benchmark stage sum) | — | **28.882 ms** | ≤ 80 ms per face | 🟢 **PASS** on target CPU |
-| Detect → decision (Stage-1 probe, 200 faces) | 21.185 ms | **24.052 ms** | ≤ 80 ms per face | 🟢 **PASS** on target CPU |
+| Detect → decision (Stage-1 probe, 200 faces) | 23.521 ms | **28.181 ms** | ≤ 80 ms per face | 🟢 **PASS** on target CPU |
 | Matching @ 1,000 templates | 0.007 ms | 0.008 ms | — | scale check |
 | Matching @ 10,000 templates | 0.018 ms | 0.020 ms | ≤ 5 ms | 🟢 **PASS** |
 | Model footprint (FP32) | 38.93 MB | — | ≤ 40 MB | 🟢 **PASS** |
-| Process RSS (benchmark / Stage-1 probe) | 278.75 / 283.91 MB | — | < 800 MB budget | 🟢 **PASS** |
+| Process RSS (benchmark / Stage-1 probe) | 278.75 / 488.30 MB | — | < 800 MB budget | 🟢 **PASS** |
 
 <div align="center">
 <img src="docs/assets/readme/matching_scale.png" alt="Gallery matching latency at 1k and 10k templates" width="49%" />
@@ -254,8 +266,8 @@ A separate anomaly layer watches sequences across sources, flags conflicts for *
 |---|---:|---|
 | Demand for 6 sources @ 4 fps | 24.00 faces/s | One face per frame assumption |
 | Estimated capacity (benchmark stage sum) | 34.62 faces/s | `1000 / (detect_p95 + embed_p95)`; excludes tracking and I/O |
-| Estimated capacity (Stage-1 probe) | 46.10 faces/s | Single-process estimate; clean extraction 45.97 images/s with 10 workers |
-| Estimated headroom | +44% (benchmark) / +92% (Stage-1) | Estimates only; sustained live-stream CPU was **not measured** |
+| Estimated capacity (Stage-1 probe) | 41.30 faces/s | Single-process estimate; full extraction 51.23 images/s with 14 workers (3,954.881 s) |
+| Estimated headroom | +44% (benchmark) / +72% (Stage-1) | Estimates only; sustained live-stream CPU was **not measured** |
 
 <details>
 <summary><b>📈 Raw stage latency and DET plots (actual run)</b></summary>
@@ -272,8 +284,10 @@ A separate anomaly layer watches sequences across sources, flags conflicts for *
 
 ## 🧠 // MODEL PICK & COMPARISON MATRIX
 
+> **Visual note:** the matrix image is the archived subset visual; full-run results are in the tables above.
+
 <div align="center">
-<img src="docs/assets/readme/comparison_matrix.png" alt="Model and data comparison matrix" width="100%" />
+<img src="docs/assets/readme/comparison_matrix.png" alt="Model and data comparison matrix from the subset archive" width="100%" />
 </div>
 
 | Slot | Selected baseline | Version | Footprint | License | Challenger status |
@@ -285,7 +299,7 @@ Hashes and source URLs are pinned in [models/MODELS.lock](models/MODELS.lock) an
 
 > **Theory drop // why not just add more thresholds?** The threshold sets the FMR/FNMR trade-off, but it cannot create separation between genuine and impostor score distributions. The test histogram shows overlap around the frozen threshold (0.372); the real remedy is a stronger embedding (fine-tune), better detector/alignment, or per-profile calibration — not a magic cutoff.
 
-**Next measured attempt:** GPU fine-tune MobileFaceNet + ArcFace on the frozen split (Colab/Kaggle T4), log every attempt, and re-evaluate on the same held-out test set. Until then, no challenger is shown as a result.
+**Next measured attempt:** GPU fine-tune MobileFaceNet + ArcFace on the frozen split (Colab/Kaggle T4 with owner approval), log every attempt, and re-evaluate on the same held-out test set. This local machine has no GPU and no PyTorch, so the fine-tune remains blocked. Until then, no challenger is shown as a result.
 
 ---
 
@@ -382,12 +396,16 @@ Stage-1 evaluation (needs licensed data under gitignored `data/`; see [docs/DATA
 ```bash
 python scripts/run_face_eval.py \
   --images-dir data/celeba/img_align_celeba/img_align_celeba \
+  --identities data/celeba/Anno/identity_CelebA.txt \
   --attributes data/celeba/list_attr_celeba.csv \
-  --dataset celeba --run-id subset2000-v1 \
-  --out eval/results/celeba-subset2000-v1 \
-  --work-dir data/eval/celeba-subset2000-v1 \
-  --seed 0 --target-fmr 0.001 --workers 14 --ort-threads 1 --bench-sample 200
+  --dataset celeba --run-id full10177-v1 \
+  --out eval/results/celeba-full10177-v1 \
+  --work-dir data/eval/celeba-full10177-v1 \
+  --seed 0 --target-fmr 0.001 --workers 14 --ort-threads 1 --bench-sample 200 \
+  --skip-robustness
 ```
+
+Add `--max-identities 2000` and change the run/output paths to reproduce the `subset2000-v1` archive (including its 8 robustness slices). The full run takes about 66 minutes for extraction on the target 16-thread CPU; re-evaluation from saved faces takes about 86 seconds.
 
 Consented-set helpers: [docs/CONSENT_TEMPLATE.md](docs/CONSENT_TEMPLATE.md), `scripts/ingest_consented.py` (encrypts images with `IDEM_CONSENT_KEY`, builds identity-disjoint lists) and `scripts/delete_consented.py` (on consent withdrawal). Fine-tune on a cloud GPU is prepared in [notebooks/idem_finetune_colab.ipynb](notebooks/idem_finetune_colab.ipynb) and `scripts/finetune_mobilefacenet.py`, but is **BLOCKED_ON_USER** until the owner approves GPU training; see [docs/RUN_ON_CLOUD.md](docs/RUN_ON_CLOUD.md).
 
@@ -408,23 +426,23 @@ make check-docs   # verify doc IDs, links, paths and schema sync
 
 | Gate | Target | Measured / status detail | Verdict |
 |---|---|---|---|
-| Verification FNMR @ FMR=1e-3 | ≤ 5% on held-out quality-passing test pairs | **13.76%** [11.30%, 16.38%] on the CelebA 2,000-identity subset; FNMR@1e-2 9.29%, @1e-4 18.02%; frozen threshold 0.371719 gives test FMR 0.134%, FNMR 13.00% | 🔴 **FAIL** |
-| Open-set rank-1 | ≥ 90% on quality-passing probes | **91.65%** (4,985 known probes); rank-5 94.80%; unknown-probe FAR at frozen threshold **26.96%** (warning) | 🟢 **PASS** (unknown FAR flagged) |
-| Latency p95 (detect → decision) | ≤ 80 ms per face | 24.05 ms Stage-1 probe · 28.88 ms benchmark · 89.33 ms on 2-vCPU Colab | 🟢 **PASS** on target CPU |
+| Verification FNMR @ FMR=1e-3 | ≤ 5% on held-out quality-passing test pairs | **10.23%** [8.96%, 11.39%] on the full CelebA aligned set; FNMR@1e-2 6.79%, @1e-4 12.36%; frozen threshold 0.377642 gives test FMR 0.067%, FNMR 10.54% | 🔴 **FAIL** |
+| Open-set rank-1 | ≥ 90% on quality-passing probes | **89.18%** (22,796 known probes); rank-5 92.80%; unknown-probe FAR at frozen threshold **60.53%** (warning) | 🔴 **FAIL** (unknown FAR flagged) |
+| Latency p95 (detect → decision) | ≤ 80 ms per face | 28.18 ms full-run probe · 28.88 ms benchmark · 89.33 ms on 2-vCPU Colab | 🟢 **PASS** on target CPU |
 | Matching @ 10k gallery | ≤ 5 ms | p50 0.018 ms · p95 0.020 ms | 🟢 **PASS** |
 | Model footprint (FP32) | ≤ 40 MB | 38.929 MB | 🟢 **PASS** |
-| Throughput 6 sources × 4 fps | 24 faces/s required; sustained CPU < 70%; RAM < 800 MB | 46.10 faces/s Stage-1 estimate · 34.62 benchmark estimate · RSS 283.91 MB probe · sustained live CPU not measured | 🟢 **PASS estimate** / sustained **NOT MEASURED** |
-| Detection failure / quality rejection | Report both | 0.048% detection failure (19/39,632; test 0.061%) · 0.16% quality rejection overall (0.152% test) | 🟣 **REPORTED** |
-| Robustness slices | Per-slice report, none omitted | 8 synthetic slices; 7 flagged weak (gaussian_blur 28.45%, occlusion 29.08%, motion_blur 19.47%, downscale_0.5 15.22%, brightness_contrast 14.80%, rotate_10 13.33%, perspective 12.60%) | 🟡 **REPORTED / weak** |
-| Fairness slices | Per-attribute report; >1.5x flagged | 40 attributes; 15 flagged groups (coarse labels) | 🟡 **REPORTED** (indicative) |
+| Throughput 6 sources × 4 fps | 24 faces/s required; sustained CPU < 70%; RAM < 800 MB | 41.30 faces/s full-run estimate · 34.62 benchmark estimate · RSS 488.30 MB probe (isolated child) · sustained live CPU not measured | 🟢 **PASS estimate** / sustained **NOT MEASURED** |
+| Detection failure / quality rejection | Report both | 0.068% detection failure (138/202,599; test 0.063%) · 0.185% quality rejection overall (0.170% test) | 🟣 **REPORTED** |
+| Robustness slices | Per-slice report, none omitted | Subset archive only (full run skipped robustness): 8 synthetic slices; 7 flagged weak (gaussian_blur 28.45%, occlusion 29.08%, motion_blur 19.47%, downscale_0.5 15.22%, brightness_contrast 14.80%, rotate_10 13.33%, perspective 12.60%) | 🟡 **REPORTED / weak** |
+| Fairness slices | Per-attribute report; >1.5x flagged | 40 attributes; 10 flags across 9 groups (coarse labels; full run) | 🟡 **REPORTED** (indicative) |
 | Sanity checks (Section 5) | All applicable pass | 7 pass · 0 fail · 1 skipped (LFW) | 🟢 **PASS** (1 skipped) |
-| Calibration procedure | Fit on validation only; test touched once | Thresholds fit on val pairs only; frozen threshold 0.371719; margin 0.1 | 🟢 **PASS** |
+| Calibration procedure | Fit on validation only; test touched once | Thresholds fit on val pairs only; frozen threshold 0.377642; margin 0.08 | 🟢 **PASS** |
 | Security and privacy | Tamper and role tests pass | 147 tests pass · audit chain verifies · bandit 0 medium/high · pip-audit 0 known vulns | 🟢 **PASS** |
 | Anomaly layer (synthetic) | Recall ≥ 0.90 · false alerts ≤ 0.05 | 1.00 / 0.00 | 🟢 **PASS** (synthetic) |
 | INT8 quantisation | ≤ 15 MB · FNMR drop ≤ 1 pt | Not produced | ⚪ **NOT STARTED** |
 | Stability 30-minute soak | RSS growth ≤ 10% | Not run | ⚪ **NOT MEASURED** |
 
-Stage-1 numbers cover a 2,000-identity CelebA aligned subset only ([docs/DATASET_TERMS.md](docs/DATASET_TERMS.md) records the non-commercial research terms). The full 10,177-identity run, unaligned originals, LFW sanity benchmark (skipped; terms unclear), consented-set evaluation and GPU fine-tune are open owner decisions. The baseline fails the primary gate and must not be deployed.
+Stage-1 numbers cover the full 10,177-identity CelebA aligned dataset; robustness slices remain on the 2,000-identity subset archive ([docs/DATASET_TERMS.md](docs/DATASET_TERMS.md) records the non-commercial research terms). Unaligned originals, LFW sanity benchmark (skipped; terms unclear), consented-set evaluation and GPU fine-tune remain open owner decisions. The baseline fails two accuracy gates and must not be deployed.
 
 ---
 
@@ -458,7 +476,7 @@ src/idem/
                             face runner, sanity checks, report/plot writer
 dashboard/app.py            Streamlit audit dashboard
 eval/                       Evaluation README, split files, recorded results (bench, colab, synthetic, scenarios,
-                            celeba-subset2000-v1 report/metrics/plots)
+                            celeba-full10177-v1 and celeba-subset2000-v1 reports/metrics/plots)
 tests/                      Unit, contract, property, integration, failure and security tests
 ```
 
@@ -473,13 +491,14 @@ Key references: [docs/00_project_charter.md](docs/00_project_charter.md) · [doc
 | CPU pipeline (S1–S6) | Done | Keep green in CI |
 | Unit, contract, property, failure, security tests | Done — 147 passing | Add tests with new behaviour |
 | Local benchmark and synthetic scenario | Done and recorded | Re-run on hardware changes |
-| Real-face Stage-1 evaluation (CelebA subset) | **Done — primary FNMR gate missed** (13.76% vs ≤ 5%); open-set rank-1 91.65% PASS | Review [REPORT.md](eval/results/celeba-subset2000-v1/REPORT.md); full set / unaligned originals not run |
-| Fine-tune remedy (MobileFaceNet + ArcFace) | Script and notebook ready; **BLOCKED_ON_USER** (approval + GPU) | Approve GPU run on Colab/Kaggle T4; log attempt and re-evaluate on frozen split |
+| Real-face Stage-1 evaluation (full CelebA aligned set) | **Done — two accuracy gates missed**: FNMR 10.23% vs ≤ 5%; open-set rank-1 89.18% vs ≥ 90% | Review [REPORT.md](eval/results/celeba-full10177-v1/REPORT.md); unaligned originals not run |
+| Fine-tune remedy (MobileFaceNet + ArcFace) | Script and notebook ready; **BLOCKED_ON_USER** (approval + no local GPU/PyTorch) | Approve GPU run on Colab/Kaggle T4; log attempt and re-evaluate on frozen split |
+| Detector / per-profile calibration remedies | Not attempted yet | Try SCRFD or detector input settings and camera/drone profile calibration before fine-tune |
 | LFW sanity benchmark | **Skipped** — official site unreachable, terms unclear | Owner decision on whether to include |
-| Calibration on real validation pairs | Done on subset: validation-fitted thresholds (0.371719, margin 0.1) | Review calibration and open-set unknown FAR 26.96%; name approver (D-05) |
+| Calibration on real validation pairs | Full run: validation-fitted threshold 0.377642, margin 0.08 | Review calibration and open-set unknown FAR 60.53%; name approver (D-05) |
 | 30-minute soak test | Not run | Measure RSS growth and stability after model decisions |
 | INT8 quantisation | Not started | Only after gate pass: footprint ≤ 15 MB; FNMR drop ≤ 1 pt |
-| Robustness and fairness slices | Stage-1 synthetic/coarse slices done (7/8 weak; 15 groups flagged) | Real-condition and consented demographic validation |
+| Robustness and fairness slices | Subset robustness 7/8 weak; full-run fairness 10 flags (9 groups) | Real-condition and consented demographic validation |
 | Consented-set pilot and deletion workflow | Tooling ready (`ingest_consented.py`, `delete_consented.py`, consent template) | Complete privacy review and collect consented data |
 | Hostel access verification | Design only | Separate consent, privacy and validation review |
 | Recorded drone adapter | Implemented for recorded footage | Controlled authorised footage test |

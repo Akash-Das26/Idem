@@ -1,0 +1,1878 @@
+{
+  "calibration": {
+    "achieved_fmr": 0.0008376612497905847,
+    "achieved_fnmr": 0.09978235392600034,
+    "calibrated_at": "2026-12-20T18:27:16.112096+00:00",
+    "calibration_id": "thr-20261220-5237be30",
+    "dataset_hash": "755d873e9832fb4439308296d2f83c95fc75150bc252422f602994e5bd1afd20",
+    "low_quality_mode": "warn",
+    "margin": 0.08,
+    "max_uncertain_rate": 0.2,
+    "model_version": "sface-2021dec@0ba9fbfa",
+    "n_genuine_pairs": 5973,
+    "n_impostor_pairs": 5969,
+    "split": "validation",
+    "split_hash": "19b1b73615571bca0feca1c939ca8ba306f999395b86cb1a004c660d27a8d338",
+    "target_fmr": 0.001,
+    "threshold": 0.377642,
+    "uncertain_rate_estimate": 0.17350834298460086
+  },
+  "calibrations": {
+    "1e-2": {
+      "achieved_fmr": 0.009884402747528899,
+      "achieved_fnmr": 0.07031642390758412,
+      "calibrated_at": "2026-12-20T18:27:13.556126+00:00",
+      "calibration_id": "thr-20261220-c4e9ab99",
+      "dataset_hash": "755d873e9832fb4439308296d2f83c95fc75150bc252422f602994e5bd1afd20",
+      "low_quality_mode": "warn",
+      "margin": 0.08,
+      "max_uncertain_rate": 0.2,
+      "model_version": "sface-2021dec@0ba9fbfa",
+      "n_genuine_pairs": 5973,
+      "n_impostor_pairs": 5969,
+      "split": "validation",
+      "split_hash": "19b1b73615571bca0feca1c939ca8ba306f999395b86cb1a004c660d27a8d338",
+      "target_fmr": 0.01,
+      "threshold": 0.305919,
+      "uncertain_rate_estimate": 0.17350834298460086
+    },
+    "1e-3": {
+      "achieved_fmr": 0.0008376612497905847,
+      "achieved_fnmr": 0.09978235392600034,
+      "calibrated_at": "2026-12-20T18:27:16.112096+00:00",
+      "calibration_id": "thr-20261220-5237be30",
+      "dataset_hash": "755d873e9832fb4439308296d2f83c95fc75150bc252422f602994e5bd1afd20",
+      "low_quality_mode": "warn",
+      "margin": 0.08,
+      "max_uncertain_rate": 0.2,
+      "model_version": "sface-2021dec@0ba9fbfa",
+      "n_genuine_pairs": 5973,
+      "n_impostor_pairs": 5969,
+      "split": "validation",
+      "split_hash": "19b1b73615571bca0feca1c939ca8ba306f999395b86cb1a004c660d27a8d338",
+      "target_fmr": 0.001,
+      "threshold": 0.377642,
+      "uncertain_rate_estimate": 0.17350834298460086
+    },
+    "1e-4": {
+      "achieved_fmr": 0.0,
+      "achieved_fnmr": 0.17662816005357443,
+      "calibrated_at": "2026-12-20T18:27:18.576657+00:00",
+      "calibration_id": "thr-20261220-89f76b1f",
+      "dataset_hash": "755d873e9832fb4439308296d2f83c95fc75150bc252422f602994e5bd1afd20",
+      "low_quality_mode": "warn",
+      "margin": 0.08,
+      "max_uncertain_rate": 0.2,
+      "model_version": "sface-2021dec@0ba9fbfa",
+      "n_genuine_pairs": 5973,
+      "n_impostor_pairs": 5969,
+      "split": "validation",
+      "split_hash": "19b1b73615571bca0feca1c939ca8ba306f999395b86cb1a004c660d27a8d338",
+      "target_fmr": 0.0001,
+      "threshold": 0.458649,
+      "uncertain_rate_estimate": 0.17350834298460086
+    }
+  },
+  "caveats": [
+    "Pretraining leakage: the baseline embedder (SFace) was pretrained on a large celebrity-web dataset that may overlap with CelebA identities. Our identity-disjoint splits protect only our fine-tuning/calibration splits, not the pretrained model's prior exposure. Treat all CelebA numbers as a development benchmark, possibly optimistic.",
+    "Domain gap: celebrity aligned photos are not CCTV, hostel entrances or drone footage. Never claim transfer from these numbers.",
+    "Annotation limits: CelebA attribute labels are coarse; fairness slices are indicative only.",
+    "No claim of perfect, robust or real-time-at-scale performance is made; only the measured tables above apply, with their stated conditions.",
+    "Aligned/cropped subset: img_align_celeba (178x218 aligned stills) was used, not the unaligned in-the-wild originals (disk limit), so detection is easier than in full scenes.",
+    "LFW sanity benchmark was skipped: the official site was unreachable and LFW has no clear licence/terms. No LFW number is reported.",
+    "Thresholds are fitted on quality-passing validation pairs only and frozen before the single test evaluation. Test FMR may differ from validation FMR due to sampling noise.",
+    "The quality gate is a heuristic and uncalibrated (A-10); its rejection rate affects the quality-passing view and must be reviewed before deployment.",
+    "Robustness slices are synthetic degradations on test images; they are not real camera, CCTV or drone footage."
+  ],
+  "dataset": "celeba",
+  "decisions": {
+    "known_probes": {
+      "counts": {
+        "insufficient_quality": 46,
+        "match": 18413,
+        "no_match": 935,
+        "uncertain": 3448
+      },
+      "proportions": {
+        "insufficient_quality": 0.0020138341651344017,
+        "match": 0.806102793100429,
+        "no_match": 0.04093336835653621,
+        "uncertain": 0.15095000437790035
+      },
+      "total": 22842
+    },
+    "match_precision": {
+      "correct_matches": 18302,
+      "matches": 18670,
+      "precision": 0.9802892340653455
+    },
+    "note": "All non-enrolled test-split images are queried against the 80% test gallery. Quality-gate failures (no face / insufficient quality) produce insufficient_quality.",
+    "outcome_proportions": {
+      "counts": {
+        "insufficient_quality": 51,
+        "match": 18670,
+        "no_match": 3351,
+        "uncertain": 6805
+      },
+      "proportions": {
+        "insufficient_quality": 0.0017661114381687848,
+        "match": 0.6465353049139454,
+        "no_match": 0.11604391037850192,
+        "uncertain": 0.23565467326938394
+      },
+      "total": 28877
+    },
+    "reason_codes": {
+      "below_threshold": 3351,
+      "clears_threshold_and_margin": 18670,
+      "close_candidates": 6805,
+      "low_quality_input": 51
+    },
+    "unknown_probes": {
+      "counts": {
+        "insufficient_quality": 5,
+        "match": 257,
+        "no_match": 2416,
+        "uncertain": 3357
+      },
+      "proportions": {
+        "insufficient_quality": 0.0008285004142502071,
+        "match": 0.042584921292460644,
+        "no_match": 0.40033140016570007,
+        "uncertain": 0.5562551781275891
+      },
+      "total": 6035
+    }
+  },
+  "detection": {
+    "by_split": {
+      "all": {
+        "decode_error": 0,
+        "detection_failure_rate": 0.0006811484755600965,
+        "faces_detected": 202461,
+        "identities": 10177,
+        "images": 202599,
+        "insufficient_quality": 237,
+        "insufficient_quality_rate": 0.0011697984688966876,
+        "low_quality": 17,
+        "low_quality_rate": 8.390959481537421e-05,
+        "no_face": 138,
+        "processing_error_rate": 0.0,
+        "processing_errors": 0,
+        "quality_passing": 202224,
+        "quality_passing_rate": 0.9981490530555432,
+        "quality_rejection_rate": 0.001850946944456755,
+        "usable": 202207,
+        "usable_rate": 0.9980651434607278
+      },
+      "test": {
+        "decode_error": 0,
+        "detection_failure_rate": 0.0006316069410278571,
+        "faces_detected": 30063,
+        "identities": 1507,
+        "images": 30082,
+        "insufficient_quality": 32,
+        "insufficient_quality_rate": 0.0010637590585732331,
+        "low_quality": 3,
+        "low_quality_rate": 9.97274117412406e-05,
+        "no_face": 19,
+        "processing_error_rate": 0.0,
+        "processing_errors": 0,
+        "quality_passing": 30031,
+        "quality_passing_rate": 0.9983046340003989,
+        "quality_rejection_rate": 0.0016953659996010728,
+        "usable": 30028,
+        "usable_rate": 0.9982049065886577
+      },
+      "train": {
+        "decode_error": 0,
+        "detection_failure_rate": 0.0006832718153898171,
+        "faces_detected": 141867,
+        "identities": 7152,
+        "images": 141964,
+        "insufficient_quality": 171,
+        "insufficient_quality_rate": 0.0012045307260995744,
+        "low_quality": 10,
+        "low_quality_rate": 7.044039333915641e-05,
+        "no_face": 97,
+        "processing_error_rate": 0.0,
+        "processing_errors": 0,
+        "quality_passing": 141696,
+        "quality_passing_rate": 0.9981121974585107,
+        "quality_rejection_rate": 0.0018878025414893473,
+        "usable": 141686,
+        "usable_rate": 0.9980417570651714
+      },
+      "val": {
+        "decode_error": 0,
+        "detection_failure_rate": 0.0007200602232186691,
+        "faces_detected": 30531,
+        "identities": 1518,
+        "images": 30553,
+        "insufficient_quality": 34,
+        "insufficient_quality_rate": 0.001112820344974307,
+        "low_quality": 4,
+        "low_quality_rate": 0.00013092004058521257,
+        "no_face": 22,
+        "processing_error_rate": 0.0,
+        "processing_errors": 0,
+        "quality_passing": 30497,
+        "quality_passing_rate": 0.998167119431807,
+        "quality_rejection_rate": 0.0018328805681929738,
+        "usable": 30493,
+        "usable_rate": 0.9980361993912218
+      }
+    },
+    "overall": {
+      "decode_error": 0,
+      "detection_failure_rate": 0.0006811484755600965,
+      "faces_detected": 202461,
+      "identities": 10177,
+      "images": 202599,
+      "insufficient_quality": 237,
+      "insufficient_quality_rate": 0.0011697984688966876,
+      "low_quality": 17,
+      "low_quality_rate": 8.390959481537421e-05,
+      "no_face": 138,
+      "processing_error_rate": 0.0,
+      "processing_errors": 0,
+      "quality_passing": 202224,
+      "quality_passing_rate": 0.9981490530555432,
+      "quality_rejection_rate": 0.001850946944456755,
+      "usable": 202207,
+      "usable_rate": 0.9980651434607278
+    }
+  },
+  "error_analysis": {
+    "categories": {
+      "false_matches": {
+        "no_quality_flag": 4
+      },
+      "false_non_matches": {
+        "no_quality_flag": 630
+      }
+    },
+    "false_matches_total": 4,
+    "false_non_matches_total": 630,
+    "top_false_matches": [
+      {
+        "a_detected": true,
+        "a_issues": "",
+        "a_quality_score": 0.8482999801635742,
+        "a_quality_state": "usable",
+        "b_detected": true,
+        "b_issues": "",
+        "b_quality_score": 0.8675000071525574,
+        "b_quality_state": "usable",
+        "id_a": "055300.jpg",
+        "id_b": "120487.jpg",
+        "identity_a": "9502",
+        "identity_b": "9601",
+        "label": 0,
+        "score": 0.40557780861854553,
+        "split": "test"
+      },
+      {
+        "a_detected": true,
+        "a_issues": "",
+        "a_quality_score": 0.8499000072479248,
+        "a_quality_state": "usable",
+        "b_detected": true,
+        "b_issues": "",
+        "b_quality_score": 0.8574000000953674,
+        "b_quality_state": "usable",
+        "id_a": "015339.jpg",
+        "id_b": "144603.jpg",
+        "identity_a": "7208",
+        "identity_b": "8354",
+        "label": 0,
+        "score": 0.401785671710968,
+        "split": "test"
+      },
+      {
+        "a_detected": true,
+        "a_issues": "",
+        "a_quality_score": 0.8373000025749207,
+        "a_quality_state": "usable",
+        "b_detected": true,
+        "b_issues": "",
+        "b_quality_score": 0.8500999808311462,
+        "b_quality_state": "usable",
+        "id_a": "100414.jpg",
+        "id_b": "094437.jpg",
+        "identity_a": "9726",
+        "identity_b": "8928",
+        "label": 0,
+        "score": 0.3960934579372406,
+        "split": "test"
+      },
+      {
+        "a_detected": true,
+        "a_issues": "",
+        "a_quality_score": 0.8241999745368958,
+        "a_quality_state": "usable",
+        "b_detected": true,
+        "b_issues": "",
+        "b_quality_score": 0.8518000245094299,
+        "b_quality_state": "usable",
+        "id_a": "013589.jpg",
+        "id_b": "127416.jpg",
+        "identity_a": "5234",
+        "identity_b": "5781",
+        "label": 0,
+        "score": 0.3889032006263733,
+        "split": "test"
+      }
+    ],
+    "top_false_non_matches": [
+      {
+        "a_detected": true,
+        "a_issues": "",
+        "a_quality_score": 0.8582000136375427,
+        "a_quality_state": "usable",
+        "b_detected": true,
+        "b_issues": "",
+        "b_quality_score": 0.859499990940094,
+        "b_quality_state": "usable",
+        "id_a": "049129.jpg",
+        "id_b": "141514.jpg",
+        "identity_a": "1622",
+        "identity_b": "1622",
+        "label": 1,
+        "score": -0.18515583872795105,
+        "split": "test"
+      },
+      {
+        "a_detected": true,
+        "a_issues": "",
+        "a_quality_score": 0.8342999815940857,
+        "a_quality_state": "usable",
+        "b_detected": true,
+        "b_issues": "",
+        "b_quality_score": 0.8346999883651733,
+        "b_quality_state": "usable",
+        "id_a": "027080.jpg",
+        "id_b": "030659.jpg",
+        "identity_a": "309",
+        "identity_b": "309",
+        "label": 1,
+        "score": -0.17051783204078674,
+        "split": "test"
+      },
+      {
+        "a_detected": true,
+        "a_issues": "",
+        "a_quality_score": 0.6952000260353088,
+        "a_quality_state": "usable",
+        "b_detected": true,
+        "b_issues": "",
+        "b_quality_score": 0.8812000155448914,
+        "b_quality_state": "usable",
+        "id_a": "167800.jpg",
+        "id_b": "172988.jpg",
+        "identity_a": "2378",
+        "identity_b": "2378",
+        "label": 1,
+        "score": -0.132883220911026,
+        "split": "test"
+      },
+      {
+        "a_detected": true,
+        "a_issues": "",
+        "a_quality_score": 0.8655999898910522,
+        "a_quality_state": "usable",
+        "b_detected": true,
+        "b_issues": "",
+        "b_quality_score": 0.7084000110626221,
+        "b_quality_state": "usable",
+        "id_a": "120174.jpg",
+        "id_b": "007336.jpg",
+        "identity_a": "9212",
+        "identity_b": "9212",
+        "label": 1,
+        "score": -0.09130698442459106,
+        "split": "test"
+      },
+      {
+        "a_detected": true,
+        "a_issues": "",
+        "a_quality_score": 0.857699990272522,
+        "a_quality_state": "usable",
+        "b_detected": true,
+        "b_issues": "",
+        "b_quality_score": 0.832099974155426,
+        "b_quality_state": "usable",
+        "id_a": "059533.jpg",
+        "id_b": "044233.jpg",
+        "identity_a": "329",
+        "identity_b": "329",
+        "label": 1,
+        "score": -0.06329628080129623,
+        "split": "test"
+      },
+      {
+        "a_detected": true,
+        "a_issues": "",
+        "a_quality_score": 0.857699990272522,
+        "a_quality_state": "usable",
+        "b_detected": true,
+        "b_issues": "",
+        "b_quality_score": 0.832099974155426,
+        "b_quality_state": "usable",
+        "id_a": "059533.jpg",
+        "id_b": "044233.jpg",
+        "identity_a": "329",
+        "identity_b": "329",
+        "label": 1,
+        "score": -0.06329628080129623,
+        "split": "test"
+      },
+      {
+        "a_detected": true,
+        "a_issues": "",
+        "a_quality_score": 0.8080000281333923,
+        "a_quality_state": "usable",
+        "b_detected": true,
+        "b_issues": "",
+        "b_quality_score": 0.858299970626831,
+        "b_quality_state": "usable",
+        "id_a": "053408.jpg",
+        "id_b": "121419.jpg",
+        "identity_a": "8402",
+        "identity_b": "8402",
+        "label": 1,
+        "score": -0.0504877083003521,
+        "split": "test"
+      },
+      {
+        "a_detected": true,
+        "a_issues": "",
+        "a_quality_score": 0.8614000082015991,
+        "a_quality_state": "usable",
+        "b_detected": true,
+        "b_issues": "",
+        "b_quality_score": 0.840499997138977,
+        "b_quality_state": "usable",
+        "id_a": "028590.jpg",
+        "id_b": "087947.jpg",
+        "identity_a": "6406",
+        "identity_b": "6406",
+        "label": 1,
+        "score": -0.050065845251083374,
+        "split": "test"
+      },
+      {
+        "a_detected": true,
+        "a_issues": "",
+        "a_quality_score": 0.840499997138977,
+        "a_quality_state": "usable",
+        "b_detected": true,
+        "b_issues": "",
+        "b_quality_score": 0.8614000082015991,
+        "b_quality_state": "usable",
+        "id_a": "087947.jpg",
+        "id_b": "028590.jpg",
+        "identity_a": "6406",
+        "identity_b": "6406",
+        "label": 1,
+        "score": -0.050065845251083374,
+        "split": "test"
+      },
+      {
+        "a_detected": true,
+        "a_issues": "",
+        "a_quality_score": 0.8385999798774719,
+        "a_quality_state": "usable",
+        "b_detected": true,
+        "b_issues": "",
+        "b_quality_score": 0.8504999876022339,
+        "b_quality_state": "usable",
+        "id_a": "171640.jpg",
+        "id_b": "166315.jpg",
+        "identity_a": "1536",
+        "identity_b": "1536",
+        "label": 1,
+        "score": -0.044329047203063965,
+        "split": "test"
+      }
+    ]
+  },
+  "evidence_label": "measured run (development benchmark, possibly optimistic)",
+  "fairness": {
+    "attributes": {
+      "5_o_Clock_Shadow": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0007344840249724568,
+          "fnmr": 0.11137702503681886,
+          "low_n": false,
+          "n_genuine_pairs": 5432,
+          "n_impostor_pairs": 5446
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0,
+          "fnmr": 0.04562043795620438,
+          "low_n": false,
+          "n_genuine_pairs": 548,
+          "n_impostor_pairs": 532
+        }
+      },
+      "Arched_Eyebrows": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.000882223202470225,
+          "fnmr": 0.1043459552495697,
+          "low_n": false,
+          "n_genuine_pairs": 4648,
+          "n_impostor_pairs": 4534
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0,
+          "fnmr": 0.10885885885885886,
+          "low_n": false,
+          "n_genuine_pairs": 1332,
+          "n_impostor_pairs": 1444
+        }
+      },
+      "Attractive": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0,
+          "fnmr": 0.12635956493921946,
+          "low_n": false,
+          "n_genuine_pairs": 3126,
+          "n_impostor_pairs": 3189
+        },
+        "positive": {
+          "flag_fmr": true,
+          "flag_fnmr": false,
+          "fmr": 0.0014342058085335247,
+          "fnmr": 0.0823405746320953,
+          "low_n": false,
+          "n_genuine_pairs": 2854,
+          "n_impostor_pairs": 2789
+        }
+      },
+      "Bags_Under_Eyes": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0006197066721751704,
+          "fnmr": 0.11253091508656224,
+          "low_n": false,
+          "n_genuine_pairs": 4852,
+          "n_impostor_pairs": 4841
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0008795074758135445,
+          "fnmr": 0.07446808510638298,
+          "low_n": false,
+          "n_genuine_pairs": 1128,
+          "n_impostor_pairs": 1137
+        }
+      },
+      "Bald": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0006843455945252353,
+          "fnmr": 0.10600887674974394,
+          "low_n": false,
+          "n_genuine_pairs": 5858,
+          "n_impostor_pairs": 5845
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0,
+          "fnmr": 0.07377049180327869,
+          "low_n": false,
+          "n_genuine_pairs": 122,
+          "n_impostor_pairs": 133
+        }
+      },
+      "Bangs": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0005839984426708196,
+          "fnmr": 0.1007433489827856,
+          "low_n": false,
+          "n_genuine_pairs": 5112,
+          "n_impostor_pairs": 5137
+        },
+        "positive": {
+          "flag_fmr": true,
+          "flag_fnmr": false,
+          "fmr": 0.0011890606420927466,
+          "fnmr": 0.13248847926267282,
+          "low_n": false,
+          "n_genuine_pairs": 868,
+          "n_impostor_pairs": 841
+        }
+      },
+      "Big_Lips": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0008424599831508003,
+          "fnmr": 0.10739806641445986,
+          "low_n": false,
+          "n_genuine_pairs": 4758,
+          "n_impostor_pairs": 4748
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0,
+          "fnmr": 0.09738134206219312,
+          "low_n": false,
+          "n_genuine_pairs": 1222,
+          "n_impostor_pairs": 1230
+        }
+      },
+      "Big_Nose": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.00088261253309797,
+          "fnmr": 0.11363636363636363,
+          "low_n": false,
+          "n_genuine_pairs": 4576,
+          "n_impostor_pairs": 4532
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0,
+          "fnmr": 0.07834757834757834,
+          "low_n": false,
+          "n_genuine_pairs": 1404,
+          "n_impostor_pairs": 1446
+        }
+      },
+      "Black_Hair": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0006476683937823834,
+          "fnmr": 0.11446046308431629,
+          "low_n": false,
+          "n_genuine_pairs": 4578,
+          "n_impostor_pairs": 4632
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0007429420505200594,
+          "fnmr": 0.07560627674750357,
+          "low_n": false,
+          "n_genuine_pairs": 1402,
+          "n_impostor_pairs": 1346
+        }
+      },
+      "Blond_Hair": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0005868544600938967,
+          "fnmr": 0.10335413416536661,
+          "low_n": false,
+          "n_genuine_pairs": 5128,
+          "n_impostor_pairs": 5112
+        },
+        "positive": {
+          "flag_fmr": true,
+          "flag_fnmr": false,
+          "fmr": 0.0011547344110854503,
+          "fnmr": 0.11737089201877934,
+          "low_n": false,
+          "n_genuine_pairs": 852,
+          "n_impostor_pairs": 866
+        }
+      },
+      "Blurry": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.00035778175313059033,
+          "fnmr": 0.0970751839224834,
+          "low_n": false,
+          "n_genuine_pairs": 5573,
+          "n_impostor_pairs": 5590
+        },
+        "positive": {
+          "flag_fmr": true,
+          "flag_fnmr": true,
+          "fmr": 0.005154639175257732,
+          "fnmr": 0.21867321867321868,
+          "low_n": false,
+          "n_genuine_pairs": 407,
+          "n_impostor_pairs": 388
+        }
+      },
+      "Brown_Hair": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0008285004142502071,
+          "fnmr": 0.108970374974104,
+          "low_n": false,
+          "n_genuine_pairs": 4827,
+          "n_impostor_pairs": 4828
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0,
+          "fnmr": 0.09019947961838681,
+          "low_n": false,
+          "n_genuine_pairs": 1153,
+          "n_impostor_pairs": 1150
+        }
+      },
+      "Bushy_Eyebrows": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0007705644384511655,
+          "fnmr": 0.11397479954180985,
+          "low_n": false,
+          "n_genuine_pairs": 5238,
+          "n_impostor_pairs": 5191
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0,
+          "fnmr": 0.0444743935309973,
+          "low_n": false,
+          "n_genuine_pairs": 742,
+          "n_impostor_pairs": 787
+        }
+      },
+      "Chubby": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0007172314864622557,
+          "fnmr": 0.10672148730782982,
+          "low_n": false,
+          "n_genuine_pairs": 5594,
+          "n_impostor_pairs": 5577
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0,
+          "fnmr": 0.08549222797927461,
+          "low_n": false,
+          "n_genuine_pairs": 386,
+          "n_impostor_pairs": 401
+        }
+      },
+      "Double_Chin": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0007101011894194922,
+          "fnmr": 0.1079985905567301,
+          "low_n": false,
+          "n_genuine_pairs": 5676,
+          "n_impostor_pairs": 5633
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0,
+          "fnmr": 0.05592105263157895,
+          "low_n": false,
+          "n_genuine_pairs": 304,
+          "n_impostor_pairs": 345
+        }
+      },
+      "Eyeglasses": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0007262164124909223,
+          "fnmr": 0.1020923520923521,
+          "low_n": false,
+          "n_genuine_pairs": 5544,
+          "n_impostor_pairs": 5508
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0,
+          "fnmr": 0.14678899082568808,
+          "low_n": false,
+          "n_genuine_pairs": 436,
+          "n_impostor_pairs": 470
+        }
+      },
+      "Goatee": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0007102272727272727,
+          "fnmr": 0.10861489474615249,
+          "low_n": false,
+          "n_genuine_pairs": 5653,
+          "n_impostor_pairs": 5632
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0,
+          "fnmr": 0.04892966360856269,
+          "low_n": false,
+          "n_genuine_pairs": 327,
+          "n_impostor_pairs": 346
+        }
+      },
+      "Gray_Hair": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0007068386640749249,
+          "fnmr": 0.10624666310731447,
+          "low_n": false,
+          "n_genuine_pairs": 5619,
+          "n_impostor_pairs": 5659
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0,
+          "fnmr": 0.09141274238227147,
+          "low_n": false,
+          "n_genuine_pairs": 361,
+          "n_impostor_pairs": 319
+        }
+      },
+      "Heavy_Makeup": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0005246589716684155,
+          "fnmr": 0.11198531340152111,
+          "low_n": false,
+          "n_genuine_pairs": 3813,
+          "n_impostor_pairs": 3812
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0009233610341643582,
+          "fnmr": 0.09367789570835255,
+          "low_n": false,
+          "n_genuine_pairs": 2167,
+          "n_impostor_pairs": 2166
+        }
+      },
+      "High_Cheekbones": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.000628140703517588,
+          "fnmr": 0.12861225785963798,
+          "low_n": false,
+          "n_genuine_pairs": 3149,
+          "n_impostor_pairs": 3184
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0007158196134574087,
+          "fnmr": 0.07947721653126104,
+          "low_n": false,
+          "n_genuine_pairs": 2831,
+          "n_impostor_pairs": 2794
+        }
+      },
+      "Male": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0009011715229798738,
+          "fnmr": 0.12575574365175332,
+          "low_n": false,
+          "n_genuine_pairs": 3308,
+          "n_impostor_pairs": 3329
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.00037750094375235937,
+          "fnmr": 0.08008982035928144,
+          "low_n": false,
+          "n_genuine_pairs": 2672,
+          "n_impostor_pairs": 2649
+        }
+      },
+      "Mouth_Slightly_Open": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.00033840947546531303,
+          "fnmr": 0.11596638655462185,
+          "low_n": false,
+          "n_genuine_pairs": 2975,
+          "n_impostor_pairs": 2955
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0009923916639100231,
+          "fnmr": 0.09484193011647254,
+          "low_n": false,
+          "n_genuine_pairs": 3005,
+          "n_impostor_pairs": 3023
+        }
+      },
+      "Mustache": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0006951685783802572,
+          "fnmr": 0.10562890896455872,
+          "low_n": false,
+          "n_genuine_pairs": 5756,
+          "n_impostor_pairs": 5754
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0,
+          "fnmr": 0.09821428571428571,
+          "low_n": false,
+          "n_genuine_pairs": 224,
+          "n_impostor_pairs": 224
+        }
+      },
+      "Narrow_Eyes": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0007472445357743321,
+          "fnmr": 0.10435758369178978,
+          "low_n": false,
+          "n_genuine_pairs": 5347,
+          "n_impostor_pairs": 5353
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0,
+          "fnmr": 0.11374407582938388,
+          "low_n": false,
+          "n_genuine_pairs": 633,
+          "n_impostor_pairs": 625
+        }
+      },
+      "No_Beard": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0,
+          "fnmr": 0.07570977917981073,
+          "low_n": false,
+          "n_genuine_pairs": 951,
+          "n_impostor_pairs": 909
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.000789110278161373,
+          "fnmr": 0.11095645257506463,
+          "low_n": false,
+          "n_genuine_pairs": 5029,
+          "n_impostor_pairs": 5069
+        }
+      },
+      "Oval_Face": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0004888780249327792,
+          "fnmr": 0.11753230919287978,
+          "low_n": false,
+          "n_genuine_pairs": 4101,
+          "n_impostor_pairs": 4091
+        },
+        "positive": {
+          "flag_fmr": true,
+          "flag_fnmr": false,
+          "fmr": 0.0010598834128245894,
+          "fnmr": 0.07876530069185737,
+          "low_n": false,
+          "n_genuine_pairs": 1879,
+          "n_impostor_pairs": 1887
+        }
+      },
+      "Pale_Skin": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0006957731779439903,
+          "fnmr": 0.103484503589564,
+          "low_n": false,
+          "n_genuine_pairs": 5711,
+          "n_impostor_pairs": 5749
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0,
+          "fnmr": 0.1449814126394052,
+          "low_n": false,
+          "n_genuine_pairs": 269,
+          "n_impostor_pairs": 229
+        }
+      },
+      "Pointy_Nose": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0006648936170212766,
+          "fnmr": 0.11158129175946548,
+          "low_n": false,
+          "n_genuine_pairs": 4490,
+          "n_impostor_pairs": 4512
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0006821282401091405,
+          "fnmr": 0.08657718120805369,
+          "low_n": false,
+          "n_genuine_pairs": 1490,
+          "n_impostor_pairs": 1466
+        }
+      },
+      "Receding_Hairline": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.000545950864422202,
+          "fnmr": 0.10806890299184044,
+          "low_n": false,
+          "n_genuine_pairs": 5515,
+          "n_impostor_pairs": 5495
+        },
+        "positive": {
+          "flag_fmr": true,
+          "flag_fnmr": false,
+          "fmr": 0.002070393374741201,
+          "fnmr": 0.07311827956989247,
+          "low_n": false,
+          "n_genuine_pairs": 465,
+          "n_impostor_pairs": 483
+        }
+      },
+      "Rosy_Cheeks": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0007136485280999108,
+          "fnmr": 0.10824834496332081,
+          "low_n": false,
+          "n_genuine_pairs": 5589,
+          "n_impostor_pairs": 5605
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0,
+          "fnmr": 0.0639386189258312,
+          "low_n": false,
+          "n_genuine_pairs": 391,
+          "n_impostor_pairs": 373
+        }
+      },
+      "Sideburns": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0006984459577440195,
+          "fnmr": 0.10674353598881901,
+          "low_n": false,
+          "n_genuine_pairs": 5724,
+          "n_impostor_pairs": 5727
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0,
+          "fnmr": 0.07421875,
+          "low_n": false,
+          "n_genuine_pairs": 256,
+          "n_impostor_pairs": 251
+        }
+      },
+      "Smiling": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.00033344448149383126,
+          "fnmr": 0.12892338845764428,
+          "low_n": false,
+          "n_genuine_pairs": 2963,
+          "n_impostor_pairs": 2999
+        },
+        "positive": {
+          "flag_fmr": true,
+          "flag_fnmr": false,
+          "fmr": 0.0010070493454179255,
+          "fnmr": 0.08220086178322837,
+          "low_n": false,
+          "n_genuine_pairs": 3017,
+          "n_impostor_pairs": 2979
+        }
+      },
+      "Straight_Hair": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0006333122229259025,
+          "fnmr": 0.11027568922305764,
+          "low_n": false,
+          "n_genuine_pairs": 4788,
+          "n_impostor_pairs": 4737
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0008058017727639,
+          "fnmr": 0.08557046979865772,
+          "low_n": false,
+          "n_genuine_pairs": 1192,
+          "n_impostor_pairs": 1241
+        }
+      },
+      "Wavy_Hair": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0007165034631000717,
+          "fnmr": 0.10477767265846737,
+          "low_n": false,
+          "n_genuine_pairs": 4228,
+          "n_impostor_pairs": 4187
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0005583472920156337,
+          "fnmr": 0.1067351598173516,
+          "low_n": false,
+          "n_genuine_pairs": 1752,
+          "n_impostor_pairs": 1791
+        }
+      },
+      "Wearing_Earrings": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0008123476848090983,
+          "fnmr": 0.10624360286591607,
+          "low_n": false,
+          "n_genuine_pairs": 4885,
+          "n_impostor_pairs": 4924
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0,
+          "fnmr": 0.10136986301369863,
+          "low_n": false,
+          "n_genuine_pairs": 1095,
+          "n_impostor_pairs": 1054
+        }
+      },
+      "Wearing_Hat": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0007111111111111111,
+          "fnmr": 0.10306900833776832,
+          "low_n": false,
+          "n_genuine_pairs": 5637,
+          "n_impostor_pairs": 5625
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0,
+          "fnmr": 0.14285714285714285,
+          "low_n": false,
+          "n_genuine_pairs": 343,
+          "n_impostor_pairs": 353
+        }
+      },
+      "Wearing_Lipstick": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0005961251862891207,
+          "fnmr": 0.10220913107511045,
+          "low_n": false,
+          "n_genuine_pairs": 3395,
+          "n_impostor_pairs": 3355
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0007624857033930614,
+          "fnmr": 0.10947775628626692,
+          "low_n": false,
+          "n_genuine_pairs": 2585,
+          "n_impostor_pairs": 2623
+        }
+      },
+      "Wearing_Necklace": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0007489234225800412,
+          "fnmr": 0.10306976744186047,
+          "low_n": false,
+          "n_genuine_pairs": 5375,
+          "n_impostor_pairs": 5341
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0,
+          "fnmr": 0.1256198347107438,
+          "low_n": false,
+          "n_genuine_pairs": 605,
+          "n_impostor_pairs": 637
+        }
+      },
+      "Wearing_Necktie": {
+        "negative": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.0005462490895848507,
+          "fnmr": 0.1111111111111111,
+          "low_n": false,
+          "n_genuine_pairs": 5481,
+          "n_impostor_pairs": 5492
+        },
+        "positive": {
+          "flag_fmr": true,
+          "flag_fnmr": false,
+          "fmr": 0.00205761316872428,
+          "fnmr": 0.04208416833667335,
+          "low_n": false,
+          "n_genuine_pairs": 499,
+          "n_impostor_pairs": 486
+        }
+      },
+      "Young": {
+        "negative": {
+          "flag_fmr": true,
+          "flag_fnmr": false,
+          "fmr": 0.0013003901170351106,
+          "fnmr": 0.10739549839228296,
+          "low_n": false,
+          "n_genuine_pairs": 1555,
+          "n_impostor_pairs": 1538
+        },
+        "positive": {
+          "flag_fmr": false,
+          "flag_fnmr": false,
+          "fmr": 0.00045045045045045046,
+          "fnmr": 0.10463276836158192,
+          "low_n": false,
+          "n_genuine_pairs": 4425,
+          "n_impostor_pairs": 4440
+        }
+      }
+    },
+    "flagged": [
+      {
+        "attribute": "Attractive",
+        "group": "positive",
+        "low_n": false,
+        "metric": "fmr",
+        "n_pairs": 2789,
+        "overall": 0.000669,
+        "ratio": 2.143,
+        "value": 0.001434
+      },
+      {
+        "attribute": "Bangs",
+        "group": "positive",
+        "low_n": false,
+        "metric": "fmr",
+        "n_pairs": 841,
+        "overall": 0.000669,
+        "ratio": 1.777,
+        "value": 0.001189
+      },
+      {
+        "attribute": "Blond_Hair",
+        "group": "positive",
+        "low_n": false,
+        "metric": "fmr",
+        "n_pairs": 866,
+        "overall": 0.000669,
+        "ratio": 1.726,
+        "value": 0.001155
+      },
+      {
+        "attribute": "Blurry",
+        "group": "positive",
+        "low_n": false,
+        "metric": "fnmr",
+        "n_pairs": 407,
+        "overall": 0.105351,
+        "ratio": 2.076,
+        "value": 0.218673
+      },
+      {
+        "attribute": "Blurry",
+        "group": "positive",
+        "low_n": false,
+        "metric": "fmr",
+        "n_pairs": 388,
+        "overall": 0.000669,
+        "ratio": 7.704,
+        "value": 0.005155
+      },
+      {
+        "attribute": "Oval_Face",
+        "group": "positive",
+        "low_n": false,
+        "metric": "fmr",
+        "n_pairs": 1887,
+        "overall": 0.000669,
+        "ratio": 1.584,
+        "value": 0.00106
+      },
+      {
+        "attribute": "Receding_Hairline",
+        "group": "positive",
+        "low_n": false,
+        "metric": "fmr",
+        "n_pairs": 483,
+        "overall": 0.000669,
+        "ratio": 3.094,
+        "value": 0.00207
+      },
+      {
+        "attribute": "Smiling",
+        "group": "positive",
+        "low_n": false,
+        "metric": "fmr",
+        "n_pairs": 2979,
+        "overall": 0.000669,
+        "ratio": 1.505,
+        "value": 0.001007
+      },
+      {
+        "attribute": "Wearing_Necktie",
+        "group": "positive",
+        "low_n": false,
+        "metric": "fmr",
+        "n_pairs": 486,
+        "overall": 0.000669,
+        "ratio": 3.075,
+        "value": 0.002058
+      },
+      {
+        "attribute": "Young",
+        "group": "negative",
+        "low_n": false,
+        "metric": "fmr",
+        "n_pairs": 1538,
+        "overall": 0.000669,
+        "ratio": 1.943,
+        "value": 0.0013
+      }
+    ],
+    "note": "Pairs are grouped by image A's CelebA attribute label. Labels are coarse (auto/annotator labels), slices are indicative only, and small N gives wide CIs.",
+    "overall": {
+      "fmr": 0.0006691201070592171,
+      "fnmr": 0.10535117056856187,
+      "threshold": 0.377642
+    }
+  },
+  "gates": [
+    {
+      "measured": "10.23% (95% CI conditional on threshold [8.96%, 11.39%])",
+      "name": "Verification FNMR @ FMR=1e-3 (quality-passing test pairs, ROC threshold)",
+      "status": "FAIL",
+      "target": "<= 5%"
+    },
+    {
+      "measured": "1e-2: 6.79% \u00b7 1e-4: 12.36%",
+      "name": "Verification FNMR @ FMR=1e-2 and 1e-4 (quality-passing, ROC)",
+      "status": "REPORTED",
+      "target": "report both"
+    },
+    {
+      "measured": "threshold 0.3776; test FMR 0.067% [0.016%, 0.149%]; test FNMR 10.54% [9.279%, 11.707%]",
+      "name": "Frozen validation threshold operating point (test)",
+      "status": "REPORTED",
+      "target": "FMR near 1e-3, report FMR and FNMR"
+    },
+    {
+      "measured": "89.18% (22796 known probes)",
+      "name": "Open-set Rank-1 (quality-passing probes)",
+      "status": "FAIL",
+      "target": ">= 90%"
+    },
+    {
+      "measured": "28.181 ms (p50 23.521 ms; 200 faces, 2 ORT threads)",
+      "name": "Latency p95 detect-to-decision (CPU, single process)",
+      "status": "PASS",
+      "target": "<= 80 ms/face"
+    },
+    {
+      "measured": "38.929 MB",
+      "name": "Model footprint FP32",
+      "status": "PASS",
+      "target": "<= 40 MB"
+    },
+    {
+      "measured": "488.3 MB (main 488.3 MB)",
+      "name": "Peak RAM (single process probe)",
+      "status": "PASS",
+      "target": "<= 800 MB"
+    },
+    {
+      "measured": "41.30 faces/s (excludes tracking/DB/network)",
+      "name": "Throughput estimate (single process, 24 faces/s target)",
+      "status": "PASS",
+      "target": ">= 24 faces/s"
+    },
+    {
+      "measured": "not produced (needs separate quantisation run)",
+      "name": "INT8 footprint/accuracy",
+      "status": "NOT STARTED",
+      "target": "<= 15 MB; FNMR drop <= 1 pt"
+    },
+    {
+      "measured": "0 slices; weak: none",
+      "name": "Robustness slices",
+      "status": "NOT RUN",
+      "target": "per-slice report; weak slices flagged"
+    },
+    {
+      "measured": "40 attributes; flagged groups: 10",
+      "name": "Fairness slices",
+      "status": "REPORTED",
+      "target": "per-attribute report; >1.5x overall flagged"
+    },
+    {
+      "measured": "7 passed, 0 failed, 1 skipped (LFW terms unclear)",
+      "name": "Sanity checks (Section 5)",
+      "status": "PASS",
+      "target": "all applicable checks pass"
+    },
+    {
+      "measured": "thresholds fitted on 5973 genuine / 5969 impostor val pairs",
+      "name": "Calibration uses validation only; test opened once",
+      "status": "PASS",
+      "target": "fit on val only"
+    }
+  ],
+  "latency": {
+    "align_ms": {
+      "max": 1.165,
+      "mean": 0.235,
+      "min": 0.176,
+      "n": 200,
+      "p50": 0.207,
+      "p95": 0.306,
+      "p99": 0.858
+    },
+    "detect_ms": {
+      "max": 17.217,
+      "mean": 7.118,
+      "min": 5.661,
+      "n": 200,
+      "p50": 6.527,
+      "p95": 9.634,
+      "p99": 11.859
+    },
+    "embed_ms": {
+      "max": 23.698,
+      "mean": 16.677,
+      "min": 14.913,
+      "n": 200,
+      "p50": 15.96,
+      "p95": 19.793,
+      "p99": 22.181
+    },
+    "quality_ms": {
+      "max": 0.928,
+      "mean": 0.184,
+      "min": 0.139,
+      "n": 200,
+      "p50": 0.161,
+      "p95": 0.255,
+      "p99": 0.372
+    },
+    "total_ms": {
+      "max": 35.678,
+      "mean": 24.214,
+      "min": 21.488,
+      "n": 200,
+      "p50": 23.521,
+      "p95": 28.181,
+      "p99": 31.088
+    }
+  },
+  "next_actions": [
+    "Decide whether LFW may be used despite its unclear licence; if yes, download from an approved source and run the 6,000-pair 10-fold sanity protocol.",
+    "Review the calibrated threshold in calibration.json and name an approver for the D-05 error/latency targets before any operational use.",
+    "Use docs/CONSENT_TEMPLATE.md for written consent, then collect the Stage-2 consented set (10-30 people, varied lighting/angle/distance/occlusion/device) and run scripts/ingest_consented.py on it.",
+    "If unaligned in-the-wild CelebA evaluation is needed, free disk space and fetch img_celeba.7z from the official source; rerun this script with the same run procedure.",
+    "Run the INT8 quantisation experiment on the validation split only after approval and record FNMR delta and model size.",
+    "Run a 30-minute stability soak and live-stream CPU/RAM measurement on the reference machine.",
+    "Do not deploy or use on any real person without lawful authority, privacy review and representative testing."
+  ],
+  "not_evidence": false,
+  "open_set": {
+    "dir_at_far": {
+      "dir@far=0.0001": {
+        "dir": 0.0194771012458326,
+        "threshold": 0.8411059379577637
+      },
+      "dir@far=0.001": {
+        "dir": 0.08891910861554658,
+        "threshold": 0.7691367268562317
+      },
+      "dir@far=0.01": {
+        "dir": 0.7053869099842077,
+        "threshold": 0.525086522102356
+      }
+    },
+    "gallery_identities": 1205,
+    "known_probes": 22796,
+    "rank": {
+      "n_probes": 22796,
+      "rank_1": 0.8918231268643622,
+      "rank_5": 0.927969819266538
+    },
+    "unknown_false_accept_count": 1790,
+    "unknown_false_accept_rate_at_threshold": 0.6053432532972607,
+    "unknown_probes": 2957
+  },
+  "resources": {
+    "capacity_faces_per_s_single_process_estimate": 41.298,
+    "extraction": {
+      "decode_error": 0,
+      "degradation": "none",
+      "embeddings": 202224,
+      "faces_detected": 202461,
+      "images_per_second": 51.228,
+      "images_processed": 202599,
+      "insufficient_quality": 237,
+      "low_quality": 17,
+      "no_face": 138,
+      "ort_threads": 1,
+      "processing_errors": 0,
+      "profile": "camera",
+      "quality_passing": 202224,
+      "usable": 202207,
+      "wall_seconds": 3954.881,
+      "workers": 14
+    },
+    "latency_probe": {
+      "n_embedded": 200,
+      "n_sample": 200,
+      "note": "sequential probe in a spawned child process on a deterministic test sample; peak RSS excludes evaluation arrays",
+      "ort_threads": 2
+    },
+    "model_size_mb": 38.929,
+    "rss_mb_children": 488.3,
+    "rss_mb_gate": 488.3,
+    "rss_mb_main": 488.3
+  },
+  "robustness": {
+    "note": "skipped by flag",
+    "slices": {},
+    "weak_slices": []
+  },
+  "run_id": "full10177-v1",
+  "run_metadata": {
+    "config_hash": "dba393b3ad02887f78b363aac6c85c9448c24709cd1b95a3f00ea7441f3fbd1d",
+    "created_at": "2026-12-20T18:28:33.107538+00:00",
+    "dataset_hash": "755d873e9832fb4439308296d2f83c95fc75150bc252422f602994e5bd1afd20",
+    "git_commit": "d78d0bfd0f9f560d6d4b2f163ac416fad03c968c",
+    "hardware": {
+      "cpu_count": 16,
+      "cpu_model": "AMD Ryzen 7 8840HS w/ Radeon 780M Graphics",
+      "machine": "x86_64",
+      "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+      "processor": "x86_64",
+      "python": "3.12.3",
+      "ram_gb": 30.63
+    },
+    "model_versions": {
+      "detector": "yunet-2023mar@8f2383e4",
+      "embedder": "sface-2021dec@0ba9fbfa",
+      "normalizer": "align-112@0.1.0",
+      "quality_gate": "quality-0.1.0"
+    },
+    "pair_hashes": {
+      "test": "7f604d9e921a18f8b1e6a9372c996c1b84cbc07ad976e308cb913f61cd1a3824",
+      "val": "64c6cf4ae35d9fd0aed6babeb3df88fa77c21e85db379a81cf5e8b12ec248b34"
+    },
+    "run_id": "full10177-v1",
+    "seed": 0,
+    "split_hash": "19b1b73615571bca0feca1c939ca8ba306f999395b86cb1a004c660d27a8d338",
+    "splits_path": "eval/splits/celeba_full10177-v1.splits.json",
+    "target_fmr": 0.001
+  },
+  "sanity_checks": {
+    "embedding_determinism": {
+      "max_abs_diff": 0.0,
+      "n_compared": 10,
+      "note": "Freshly re-embedded sample must match stored embeddings (max abs diff <= 1e-5).",
+      "passed": true
+    },
+    "lfw_sanity": {
+      "note": "LFW was not downloaded: the official site was unreachable on 2026-12-19 and the dataset has no clear licence/terms. Skipped pending owner decision (docs/DATASET_TERMS.md).",
+      "passed": null,
+      "status": "SKIPPED"
+    },
+    "pair_determinism": {
+      "note": "Regenerating val and test pairs with the same seeds must give identical lists.",
+      "passed": true
+    },
+    "pair_leakage": {
+      "identity_counts": {
+        "test": 1507,
+        "train": 7152,
+        "val": 1518
+      },
+      "identity_overlap": {
+        "train_test": 0,
+        "train_val": 0,
+        "val_test": 0
+      },
+      "note": "No identity may appear in two splits, and every pair image must belong to its pair split.",
+      "pair_images_wrong_split_or_missing_identity": 0,
+      "passed": true
+    },
+    "preprocessing_parity": {
+      "detection_count_mismatches": 0,
+      "max_landmark_diff_px": 1.3e-05,
+      "min_bbox_iou": 0.999999515,
+      "min_embedding_cosine": 0.999997972,
+      "n_compared": 10,
+      "note": "Our detector resizes the frame to 640x640 internally; OpenCV FaceDetectorYN was given the same resized frame. Embeddings compared with cv2.FaceRecognizerSF.",
+      "passed": true
+    },
+    "self_match": {
+      "max_abs_deviation_from_1": 2.4e-07,
+      "min_self_similarity": 0.99999982,
+      "n_sampled": 200,
+      "note": "Same L2-normalized embedding compared with itself must give cosine ~1.0.",
+      "passed": true
+    },
+    "shuffled_labels": {
+      "fmr_at_threshold": 0.003,
+      "fnmr_at_threshold": 0.9975,
+      "mean_score_impostor": 0.097096,
+      "mean_score_shuffled_genuine": 0.09636,
+      "n_genuine": 2000,
+      "n_impostor": 2000,
+      "n_pairs_scored": 4000,
+      "note": "After shuffling identity labels, same-label pairs are random pairs: FNMR should collapse (>= 0.5) and genuine/impostor score means should be close.",
+      "passed": true
+    },
+    "split_determinism": {
+      "note": "Repeated split generation with the same seed must give the same hash.",
+      "passed": true,
+      "rerun_split_hash": "19b1b73615571bca0feca1c939ca8ba306f999395b86cb1a004c660d27a8d338",
+      "split_hash": "19b1b73615571bca0feca1c939ca8ba306f999395b86cb1a004c660d27a8d338"
+    }
+  },
+  "subset_note": "full dataset; splits: 7152/1518/1507 identities train/val/test",
+  "unproven": [
+    "Real-world transfer to CCTV, hostel entrances, indoor rooms or drone footage.",
+    "LFW sanity benchmark and harder public benchmarks (CALFW, CPLFW, AgeDB-30, CFP-FP).",
+    "Unaligned in-the-wild CelebA originals (only the aligned subset was evaluated).",
+    "Fairness across demographic groups (coarse CelebA attributes only; indicative).",
+    "INT8 quantisation footprint and accuracy drop.",
+    "30-minute stability soak and sustained live-stream CPU/RAM measurement.",
+    "Stage-2 consented test set and any target-domain pilot data (not collected).",
+    "Liveness / anti-spoof and continuous authentication.",
+    "The extent of pretraining overlap between SFace's training data and CelebA identities."
+  ],
+  "verdict": "Does not meet all gates on development data: Verification FNMR @ FMR=1e-3 (quality-passing test pairs, ROC threshold); Open-set Rank-1 (quality-passing probes).",
+  "verdict_long": "On CelebA development data (full dataset; splits: 7152/1518/1507 identities train/val/test), the baseline YuNet + SFace pipeline fails the primary verification gate: FNMR at FMR=1e-3 is 10.23% (target <= 5%). Open-set Rank-1 is 89.18% (target >= 90%). At the frozen validation threshold the test FMR is 0.067% and FNMR is 10.54%. Latency p95 is 28.181 ms (target <= 80 ms). These are development-benchmark numbers on aligned celebrity stills and may be optimistic because the pretrained embedder may have seen overlapping identities. They do not show transfer to CCTV, hostel entrances or drone footage.",
+  "verification": {
+    "missing_pairs": {
+      "genuine": 20,
+      "impostor": 22
+    },
+    "pair_counts": {
+      "test": {
+        "genuine": 6000,
+        "impostor": 6000,
+        "quality_passing_genuine": 5980,
+        "quality_passing_impostor": 5978,
+        "total": 12000
+      },
+      "val": {
+        "genuine": 6000,
+        "impostor": 6000,
+        "quality_passing_genuine": 5973,
+        "quality_passing_impostor": 5969,
+        "total": 12000
+      }
+    },
+    "roc": {
+      "all_pairs": {
+        "fnmr_at_fmr": {
+          "1e-2": 0.071,
+          "1e-3": 0.10266666666666667,
+          "1e-4": 0.1265
+        },
+        "n_points": 11653
+      },
+      "quality_passing": {
+        "fnmr_at_fmr": {
+          "1e-2": 0.06789297658862876,
+          "1e-3": 0.10234113712374582,
+          "1e-4": 0.12357859531772575
+        },
+        "n_points": 11652
+      }
+    },
+    "targets": {
+      "1e-2": {
+        "all_pairs": {
+          "fmr": 0.008333333333333333,
+          "fmr_ci": [
+            0.005973,
+            0.010747
+          ],
+          "fnmr": 0.075,
+          "fnmr_ci": [
+            0.063815,
+            0.086986
+          ],
+          "n_genuine_identities": 1481,
+          "n_genuine_pairs": 6000,
+          "n_impostor_identities": 1481,
+          "n_impostor_pairs": 6000,
+          "threshold": 0.305919
+        },
+        "calibration_id": "thr-20261220-c4e9ab99",
+        "quality_passing": {
+          "fmr": 0.008364001338240215,
+          "fmr_ci": [
+            0.006109,
+            0.010789
+          ],
+          "fnmr": 0.07190635451505016,
+          "fnmr_ci": [
+            0.061829,
+            0.082149
+          ],
+          "n_genuine_identities": 1481,
+          "n_genuine_pairs": 5980,
+          "n_impostor_identities": 1481,
+          "n_impostor_pairs": 5978,
+          "threshold": 0.305919
+        },
+        "threshold": 0.305919
+      },
+      "1e-3": {
+        "all_pairs": {
+          "fmr": 0.0006666666666666666,
+          "fmr_ci": [
+            0.000165,
+            0.001342
+          ],
+          "fnmr": 0.10833333333333334,
+          "fnmr_ci": [
+            0.095528,
+            0.122389
+          ],
+          "n_genuine_identities": 1481,
+          "n_genuine_pairs": 6000,
+          "n_impostor_identities": 1481,
+          "n_impostor_pairs": 6000,
+          "threshold": 0.377642
+        },
+        "calibration_id": "thr-20261220-5237be30",
+        "quality_passing": {
+          "fmr": 0.0006691201070592171,
+          "fmr_ci": [
+            0.000163,
+            0.001487
+          ],
+          "fnmr": 0.10535117056856187,
+          "fnmr_ci": [
+            0.092785,
+            0.117067
+          ],
+          "n_genuine_identities": 1481,
+          "n_genuine_pairs": 5980,
+          "n_impostor_identities": 1481,
+          "n_impostor_pairs": 5978,
+          "threshold": 0.377642
+        },
+        "threshold": 0.377642
+      },
+      "1e-4": {
+        "all_pairs": {
+          "fmr": 0.0,
+          "fmr_ci": [
+            0.0,
+            0.0
+          ],
+          "fnmr": 0.18116666666666667,
+          "fnmr_ci": [
+            0.165752,
+            0.196078
+          ],
+          "n_genuine_identities": 1481,
+          "n_genuine_pairs": 6000,
+          "n_impostor_identities": 1481,
+          "n_impostor_pairs": 6000,
+          "threshold": 0.458649
+        },
+        "calibration_id": "thr-20261220-89f76b1f",
+        "quality_passing": {
+          "fmr": 0.0,
+          "fmr_ci": [
+            0.0,
+            0.0
+          ],
+          "fnmr": 0.17842809364548495,
+          "fnmr_ci": [
+            0.16387,
+            0.192152
+          ],
+          "n_genuine_identities": 1481,
+          "n_genuine_pairs": 5980,
+          "n_impostor_identities": 1481,
+          "n_impostor_pairs": 5978,
+          "threshold": 0.458649
+        },
+        "threshold": 0.458649
+      }
+    }
+  }
+}

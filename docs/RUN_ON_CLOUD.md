@@ -1,13 +1,13 @@
 # Run on Cloud (CPU verification and GPU fine-tune)
 
-**Status (2026-12-20):** 0 GPU hours used. A clean-clone verification run completed on a free Colab **CPU** runtime on 2026-12-19 (`notebooks/idem_colab_eval.ipynb`). The Stage-1 baseline was evaluated locally on 2026-12-19/20 on a 2,000-identity CelebA aligned subset (`eval/results/celeba-subset2000-v1/REPORT.md`): it **fails the primary FNMR gate** (13.76% at FMR=1e-3 vs <= 5%) and passes open-set rank-1 (91.65%), latency, RAM, footprint and throughput targets. The fine-tune remedy is ready as a resumable script and Colab notebook but is **BLOCKED_ON_USER** on owner approval and GPU access; it has not been run.
+**Status (2026-12-20):** 0 GPU hours used. A clean-clone verification run completed on a free Colab **CPU** runtime on 2026-12-19 (`notebooks/idem_colab_eval.ipynb`). The Stage-1 baseline was evaluated locally on 2026-12-19/20 on the full 10,177-identity CelebA aligned dataset (`eval/results/celeba-full10177-v1/REPORT.md`): it **fails two accuracy gates** (FNMR 10.23% at FMR=1e-3 vs <= 5%; open-set rank-1 89.18% vs >= 90%) while passing latency, RAM, footprint and throughput targets. The fine-tune remedy is ready as a resumable script and Colab notebook but is **BLOCKED_ON_USER** on owner approval and GPU access; it has not been run.
 
 ## Current evaluation and remedy status
 
-- Stage-1 local evaluation completed (2,000/10,177 identities, aligned `img_align_celeba`, 39,632 images; splits 1,379/282/339 train/val/test). Details and caveats: `eval/results/celeba-subset2000-v1/REPORT.md`.
-- Gate miss: verification FNMR@FMR=1e-3 = 13.76% (95% CI 11.30–16.38%); test quality rejection 0.15%; LFW sanity skipped (terms unclear).
+- Stage-1 local evaluation completed on the full aligned `img_align_celeba` set (10,177 identities, 202,599 images; splits 7,152/1,518/1,507 train/val/test; `--skip-robustness`). Details and caveats: `eval/results/celeba-full10177-v1/REPORT.md`. The subset archive `eval/results/celeba-subset2000-v1/REPORT.md` holds the 8 robustness slices.
+- Gate misses: verification FNMR@FMR=1e-3 = 10.23% (95% CI 8.96–11.39%) and open-set rank-1 = 89.18%; unknown-probe FAR 60.53%; test quality rejection 0.17%; LFW sanity skipped (terms unclear).
 - Remedy order from the evaluation instructions: (1) check quality/alignment for bugs — done, parity and determinism checks passed; (2) test per-profile calibration / detector settings; (3) consider SCRFD; (4) fine-tune MobileFaceNet + ArcFace on GPU; (5) INT8 only after a pass. Steps 2–3 were not run; step 4 is scripted and blocked.
-- Full-dataset run (10,177 identities) and unaligned originals were not run (time/disk limit). LFW and consented-set evaluation were not run.
+- Unaligned in-the-wild originals were not run (disk/data limit); full-run robustness slices were skipped. LFW and consented-set evaluation were not run.
 
 ## Fine-tune job (resumable, BLOCKED_ON_USER)
 
@@ -17,7 +17,7 @@ Do **not** run until the owner approves GPU training on the licensed CelebA data
 
 What the job does:
 
-1. Reads an identity-disjoint split file from `eval/splits/` (default example: `eval/splits/celeba_subset2000-v1.splits.json`; create a full split if the full dataset is approved).
+1. Reads an identity-disjoint split file from `eval/splits/` (full example: `eval/splits/celeba_full10177-v1.splits.json`; subset archive example: `eval/splits/celeba_subset2000-v1.splits.json`).
 2. Aligns train/val/test images to 112×112 with YuNet + the repo 5-point alignment and caches JPEG crops under gitignored data/finetune/aligned/; existing crops are skipped so a restarted session resumes.
 3. Trains a 128-d L2-normalized MobileFaceNet-style embedder with ArcFace loss (scale 64, margin 0.5). Input contract matches the existing SFace embedder: RGB float32 0..255, NCHW 112×112 (the model divides by 255 internally). Drop it in only as a new `model_version` after ONNX parity passes.
 4. Saves `last.pt` and `best.pt` atomically every 100 steps and at each epoch (model, head, optimizer, scheduler, epoch, step, best validation FNMR, RNG state). `--resume` continues; `--max-hours 2` stops at a step boundary and leaves a resumable checkpoint for free Colab/Kaggle session limits.
@@ -28,7 +28,7 @@ Cloud command (after approval; see the notebook for Colab):
 
 ```bash
 python scripts/finetune_mobilefacenet.py \
-  --splits eval/splits/celeba_subset2000-v1.splits.json \
+  --splits eval/splits/celeba_full10177-v1.splits.json \
   --images-dir data/celeba/img_align_celeba/img_align_celeba \
   --identities data/celeba/Anno/identity_CelebA.txt \
   --checkpoint-dir /content/drive/MyDrive/idem_finetune/checkpoints \
@@ -49,10 +49,10 @@ Persistent-path and artifact rules:
 |---|---|
 | Dataset approval and owner sign-off | Confirm the CelebA terms in `docs/DATASET_TERMS.md` and sign off on local evaluation and any GPU fine-tune; decide whether to attempt LFW/consented data |
 | LFW decision | Decide whether to use LFW given the unclear terms and unreachable official site (currently skipped, D-27) |
-| Full / unaligned run | Decide whether to free disk/obtain unaligned originals and run the full 10,177-identity split |
+| Unaligned run | Full aligned 10,177-identity split is done; decide whether to obtain unaligned in-the-wild originals |
 | Fine-tune GPU job | Approve GPU training on Colab/Kaggle T4; run `notebooks/idem_finetune_colab.ipynb` (or the command above) and return `model.onnx`, embeddings and metrics |
-| Calibration review | Review validation-fitted threshold 0.371719 and margin 0.1; name an approver (D-05); decide on per-profile calibration next |
-| Open-set threshold/margin | Review unknown-probe FAR 26.96% at the verification threshold and 12.45% uncertain decisions before any candidate-search use |
+| Calibration review | Review full-run validation-fitted threshold 0.377642 and margin 0.08; name an approver (D-05); decide on per-profile calibration next |
+| Open-set threshold/margin | Review unknown-probe FAR 60.53% at the verification threshold and 23.57% uncertain decisions before any candidate-search use |
 | INT8 quantization | Only after a gate pass; measure FNMR delta <= 1% and size <= 15 MB |
 | 30-minute soak | Run once Stage-1 data/model decisions settle |
 

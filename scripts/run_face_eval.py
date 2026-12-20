@@ -19,11 +19,13 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import multiprocessing as mp
 import random
 import resource
 import sys
 import time
 from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -884,12 +886,16 @@ def main(argv: list[str] | None = None) -> int:
     ]
     rng = random.Random(args.seed + 7)
     probe_items = rng.sample(test_items, min(args.bench_sample, len(test_items)))
-    probe = latency_probe(
-        images_dir,
-        probe_items,
-        profile_name=args.profile,
-        ort_threads=args.latency_threads,
-    )
+    # Run the probe in a spawned child so its peak RSS does not include the
+    # evaluation arrays held by this process (especially on the full dataset).
+    with ProcessPoolExecutor(max_workers=1, mp_context=mp.get_context("spawn")) as probe_pool:
+        probe = probe_pool.submit(
+            latency_probe,
+            images_dir,
+            probe_items,
+            profile_name=args.profile,
+            ort_threads=args.latency_threads,
+        ).result()
     probe_embedded = [
         r for r in probe["records"] if r["quality_state"] in ("usable", "low_quality")
     ]
@@ -930,7 +936,10 @@ def main(argv: list[str] | None = None) -> int:
             "n_sample": len(probe["records"]),
             "n_embedded": len(probe_embedded),
             "ort_threads": args.latency_threads,
-            "note": "sequential single-process probe on a deterministic test sample",
+            "note": (
+                "sequential probe in a spawned child process on a deterministic test sample; "
+                "peak RSS excludes evaluation arrays"
+            ),
         },
     }
 
