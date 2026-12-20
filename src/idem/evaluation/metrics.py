@@ -119,16 +119,38 @@ def rank_k_accuracy(
     return out
 
 
+def _genuine_row(row: Any) -> tuple[str | None, str | None, float]:
+    """Normalize a genuine probe row to (true_identity, best_identity, best_score).
+
+    Legacy tuples ``(true_identity, best_score)`` assume the top-1 identity is the
+    true identity. Dict rows must give ``identity``, ``best_identity`` and
+    ``best_score`` so that a wrong top-1 is counted as an error.
+    """
+    if isinstance(row, dict):
+        return (
+            row.get("identity"),
+            row.get("best_identity"),
+            float(row["best_score"]),
+        )
+    ident, score = row
+    return (ident, ident, float(score))
+
+
 def dir_at_far(
-    genuine_best: list[tuple[str | None, float]],
+    genuine_best: list[dict[str, Any]] | list[tuple[str | None, float]],
     unknown_best_scores: list[float],
     targets: tuple[float, ...] = (1e-2, 1e-3),
 ) -> dict[str, Any]:
-    """Open-set DIR@FAR. genuine_best: (best_identity, top1_score) per genuine probe;
-    unknown_best_scores: top1 score per probe of an identity not in the gallery."""
+    """Open-set DIR@FAR (detection and identification rate at a false alarm rate).
+
+    A genuine probe counts only when its top-1 candidate is the true identity and
+    its score is at/above the threshold. Unknown probes are identities not in the
+    gallery; their top-1 scores set the FAR.
+    """
+    rows = [_genuine_row(row) for row in genuine_best]
     out: dict[str, Any] = {}
     for target in targets:
-        thresholds = sorted({s for _, s in genuine_best} | set(unknown_best_scores), reverse=True)
+        thresholds = sorted({s for _, _, s in rows} | set(unknown_best_scores), reverse=True)
         best_t = 1.0001
         best_dir = 0.0
         for t in thresholds:
@@ -139,8 +161,10 @@ def dir_at_far(
             )
             if far > target + 1e-12:
                 continue
-            correct = sum(1 for ident, s in genuine_best if ident is not None and s >= t - EPS)
-            dir_val = correct / len(genuine_best) if genuine_best else 0.0
+            correct = sum(
+                1 for truth, best, s in rows if truth is not None and best == truth and s >= t - EPS
+            )
+            dir_val = correct / len(rows) if rows else 0.0
             if dir_val >= best_dir:
                 best_dir = dir_val
                 best_t = t
@@ -164,6 +188,18 @@ def decision_summary(states: list[str]) -> dict[str, float]:
             counts["uncertain"] / quality_passing if quality_passing else 0.0
         ),
         "insufficient_quality_rate": counts["insufficient_quality"] / total,
+    }
+
+
+def decision_proportions(outcomes: list[str]) -> dict[str, Any]:
+    """Proportions of the four primary outcomes (match/no_match/uncertain/inexistent)."""
+    total = len(outcomes)
+    labels = ("match", "no_match", "uncertain", "insufficient_quality")
+    counts = {label: outcomes.count(label) for label in labels}
+    return {
+        "total": total,
+        "counts": counts,
+        "proportions": {label: (counts[label] / total if total else 0.0) for label in labels},
     }
 
 

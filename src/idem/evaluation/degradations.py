@@ -53,6 +53,16 @@ def rotate(image: np.ndarray, angle_deg: float = 10.0) -> np.ndarray:
     return cv2.warpAffine(image, matrix, (w, h), borderMode=cv2.BORDER_REPLICATE)
 
 
+def perspective(image: np.ndarray, strength: float = 0.08) -> np.ndarray:
+    """Mild perspective warp (camera-angle / drone-oblique stress slice)."""
+    h, w = image.shape[:2]
+    dx, dy = w * strength, h * strength
+    src = np.array([[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]], dtype=np.float32)
+    dst = np.array([[dx, dy], [w - 1 - dx, 0], [w - 1, h - 1], [0, h - 1 - dy]], dtype=np.float32)
+    matrix = cv2.getPerspectiveTransform(src, dst)
+    return cv2.warpPerspective(image, matrix, (w, h), borderMode=cv2.BORDER_REPLICATE)
+
+
 CAMERA_DEGRADATIONS = {
     "gaussian_blur": gaussian_blur,
     "brightness_contrast": brightness_contrast,
@@ -68,3 +78,36 @@ DRONE_DEGRADATIONS = {
     "jpeg": lambda img: jpeg_compress(img, 15),
     "rotate": lambda img: rotate(img, 18.0),
 }
+
+# Named slices used by the evaluation runner. Each name is one robustness slice.
+EVAL_DEGRADATIONS: dict[str, object] = {
+    "gaussian_blur": gaussian_blur,
+    "motion_blur": motion_blur,
+    "brightness_contrast": brightness_contrast,
+    "downscale_0.5": lambda img: downscale(img, 0.5),
+    "downscale_0.35": lambda img: downscale(img, 0.35),
+    "occlusion": occlusion_patch,
+    "jpeg_q25": lambda img: jpeg_compress(img, 25),
+    "jpeg_q15": lambda img: jpeg_compress(img, 15),
+    "rotate_10": lambda img: rotate(img, 10.0),
+    "rotate_18": lambda img: rotate(img, 18.0),
+    "perspective": perspective,
+}
+
+# Camera-like and stronger "drone-like" sets (see EVALUATION RUN INSTRUCTIONS §4 Step 5).
+CAMERA_SLICE_SET = (
+    "gaussian_blur",
+    "brightness_contrast",
+    "downscale_0.5",
+    "occlusion",
+    "jpeg_q25",
+    "rotate_10",
+    "perspective",
+)
+DRONE_SLICE_SET = (
+    "motion_blur",
+    "downscale_0.35",
+    "jpeg_q15",
+    "rotate_18",
+    "perspective",
+)

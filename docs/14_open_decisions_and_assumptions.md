@@ -1,6 +1,6 @@
 # 14 — Open Decisions and Assumptions (Living Log)
 
-Last updated: 2026-12-16. Update this file when a decision is made. Status values: `OPEN`, `CONFIRMED`, `ASSUMPTION (default in use)`, `TO CONFIRM`, `DEFERRED`.
+Last updated: 2026-12-19. Update this file when a decision is made. Status values: `OPEN`, `CONFIRMED`, `ASSUMPTION (default in use)`, `TO CONFIRM`, `DEFERRED`.
 
 ## A. Blueprint open decisions (BP §10)
 
@@ -48,7 +48,7 @@ Last updated: 2026-12-16. Update this file when a decision is made. Status value
 | G-03 | Definition of "authorized footage": who can authorize it and how it is documented | TO CONFIRM | Record template in `02_lawful_use_privacy_plan.md` §5; authorizer role undecided |
 | G-04 | Roles for enroll/view/update/delete on galleries | TO CONFIRM | D-04; table in `12_hostel_biometric_design.md` §4 |
 | G-05 | Exact retention period(s) for test clips, templates, events, recent-observation store | TO CONFIRM | D-04, NFR-004 |
-| G-06 | CelebA license/terms check | TO CONFIRM | Before any download/use (DS-01) |
+| G-06 | CelebA license/terms check | CONFIRMED (non-commercial research only) | Official CUHK terms checked 2026-12-19; owner sign-off for academic Stage-1 use given in the evaluation instruction; see `docs/DATASET_TERMS.md`. LFW skipped (terms unclear). |
 | G-07 | Spoof-test acceptance thresholds and whether access denial is automated or staff-confirmed | TO CONFIRM | Default: staff-confirmed |
 | G-08 | Threshold calibration in MVP: harness computes metrics; values only after real data | ASSUMPTION | Stub runs never calibrate; "not evidence" |
 | G-09 | Should Python 3.11 support be dropped? | TO CONFIRM | Python 3.11 stays supported for now. It currently holds `numpy` back: `numpy` 2.5.x requires Python >= 3.12, so the pin stays at `2.4.6`. Decide before the next dependency refresh |
@@ -76,3 +76,4 @@ Last updated: 2026-12-16. Update this file when a decision is made. Status value
 | 2026-12-16 | G-09 | "Drop Python 3.11?" logged as TO CONFIRM; it currently holds numpy at 2.4.6 | Team |
 | 2026-12-16 | D-12 | 1:1 low-quality reason code renamed `low_quality_input` → `low_quality_sample` to avoid collision with the 1:N `low_quality_input` code; `07a_verification_policy_1to1.md` updated | Team |
 | 2026-12-18 | D-13..D-22 | Implementation decisions logged in `docs/decisions.md`: repo layout kept, YuNet+SFace baseline pinned, policy key mapping, encrypted SQLite + audit chain, anomaly heartbeat handling, non-transitive linking, heuristic quality gate, dataset evaluation blocked pending approval, hostel design-only, env-token API | Team |
+| 2026-12-19 | D-23..D-27 | Implementation decisions logged in `docs/decisions.md`: group license; Colab verification and pandas/dashboard fixes; Stage-1 face evaluation harness and CelebA run (Kaggle mirror, aligned subset); consented-set ingestion/deletion tooling; LFW skipped for unclear terms | Team |

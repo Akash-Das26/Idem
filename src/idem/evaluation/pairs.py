@@ -122,12 +122,14 @@ def build_gallery_probes(
         gallery_ids = identities
         unknown_ids = []
     gallery: dict[str, list[np.ndarray]] = {}
+    gallery_ids_enrolled: dict[str, list[str]] = {}
     probes: list[dict[str, Any]] = []
     for identity in gallery_ids:
         ids = list(identity_to_ids[identity])
         rng.shuffle(ids)
         enrolled = ids[:gallery_per_identity]
         gallery[identity] = [id_to_embedding[i] for i in enrolled]
+        gallery_ids_enrolled[identity] = enrolled
         for probe_id in ids[gallery_per_identity:]:
             probes.append({"identity": identity, "id": probe_id, "known": True})
     for identity in unknown_ids:
@@ -137,7 +139,11 @@ def build_gallery_probes(
             probes.append(
                 {"identity": None, "id": probe_id, "known": False, "true_identity": identity}
             )
-    return {"gallery": gallery, "probes": probes}
+    return {
+        "gallery": gallery,
+        "gallery_ids": gallery_ids_enrolled,
+        "probes": probes,
+    }
 
 
 def evaluate_gallery_probes(
@@ -162,11 +168,23 @@ def evaluate_gallery_probes(
             scores = cosine_scores(q.reshape(1, -1), matrix)[0]
             order = np.argsort(-scores)
             ranked = [identities[int(i)] for i in order[:k]]
+            ranked_scores = [float(scores[int(i)]) for i in order[:k]]
             best_ident = identities[int(order[0])]
             best_score = float(scores[int(order[0])])
+            second_ident = identities[int(order[1])] if len(order) > 1 else None
+            second_score = float(scores[int(order[1])]) if len(order) > 1 else None
         else:
-            ranked, best_ident, best_score = [], None, -1.0
+            ranked, ranked_scores, best_ident, best_score = [], [], None, -1.0
+            second_ident, second_score = None, None
         probe_rows.append(
-            {**probe, "ranked": ranked, "best_identity": best_ident, "best_score": best_score}
+            {
+                **probe,
+                "ranked": ranked,
+                "ranked_scores": ranked_scores,
+                "best_identity": best_ident,
+                "best_score": best_score,
+                "second_identity": second_ident,
+                "second_score": second_score,
+            }
         )
     return {"probes": probe_rows, "identities": identities, "gallery_size": len(identities)}

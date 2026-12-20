@@ -1,3 +1,5 @@
 # Cloud-only (Colab/Kaggle) training dependencies. Not installed for runtime or CI.
-# No GPU job is scheduled yet; add pinned versions here when a fine-tune job is approved.
-# See docs/RUN_ON_CLOUD.md.
+# Fine-tune is BLOCKED_ON_USER (owner approval + GPU runtime); no GPU job has run.
+# Pin exact versions when the job is approved; see docs/RUN_ON_CLOUD.md.
+torch>=2.4
+onnx>=1.16

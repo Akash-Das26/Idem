@@ -1,31 +1,60 @@
-# Run on Cloud (CPU verification and GPU training)
+# Run on Cloud (CPU verification and GPU fine-tune)
 
-**Status:** 0 GPU hours used. A clean-clone verification run completed on a free Colab **CPU** runtime on 2026-12-19 (`notebooks/idem_colab_eval.ipynb`). GPU training is **not started** because the baseline accuracy gate is not yet measured on real face data (blocked on dataset approval). The CPU baseline was evaluated locally with YuNet + SFace.
+**Status (2026-12-20):** 0 GPU hours used. A clean-clone verification run completed on a free Colab **CPU** runtime on 2026-12-19 (`notebooks/idem_colab_eval.ipynb`). The Stage-1 baseline was evaluated locally on 2026-12-19/20 on a 2,000-identity CelebA aligned subset (`eval/results/celeba-subset2000-v1/REPORT.md`): it **fails the primary FNMR gate** (13.76% at FMR=1e-3 vs <= 5%) and passes open-set rank-1 (91.65%), latency, RAM, footprint and throughput targets. The fine-tune remedy is ready as a resumable script and Colab notebook but is **BLOCKED_ON_USER** on owner approval and GPU access; it has not been run.
 
-## Why no cloud run yet
+## Current evaluation and remedy status
 
-- The baseline fails no measured gate because no real-face accuracy measurement exists yet. Stage-1 evaluation requires the approved CelebA embeddings export (`docs/DATASET_TERMS.md`, `docs/PROGRESS.md`).
-- The CPU benchmark meets the latency, matching, model-footprint and memory targets on the target machine (`docs/FINAL_REPORT.md`).
+- Stage-1 local evaluation completed (2,000/10,177 identities, aligned `img_align_celeba`, 39,632 images; splits 1,379/282/339 train/val/test). Details and caveats: `eval/results/celeba-subset2000-v1/REPORT.md`.
+- Gate miss: verification FNMR@FMR=1e-3 = 13.76% (95% CI 11.30–16.38%); test quality rejection 0.15%; LFW sanity skipped (terms unclear).
+- Remedy order from the evaluation instructions: (1) check quality/alignment for bugs — done, parity and determinism checks passed; (2) test per-profile calibration / detector settings; (3) consider SCRFD; (4) fine-tune MobileFaceNet + ArcFace on GPU; (5) INT8 only after a pass. Steps 2–3 were not run; step 4 is scripted and blocked.
+- Full-dataset run (10,177 identities) and unaligned originals were not run (time/disk limit). LFW and consented-set evaluation were not run.
 
-## When a cloud run becomes needed
+## Fine-tune job (resumable, BLOCKED_ON_USER)
 
-Run a free GPU notebook (Colab or Kaggle, T4 16 GB) only if the measured CPU baseline misses the accuracy gate:
+Script: `scripts/finetune_mobilefacenet.py` · notebook: `notebooks/idem_finetune_colab.ipynb` · training dependencies: `requirements-train.txt` (torch, onnx; not installed in the local runtime or CI).
 
-1. Use the approved split file from `eval/splits/` (identity-disjoint).
-2. Fine-tune MobileFaceNet with ArcFace loss on aligned 112×112 training crops; early stop on validation FNMR at FMR=1e-3 (see `docs/09_evaluation_plan.md`).
-3. Checkpoint every N steps and at epoch end to persistent storage; support resume; keep jobs <= 2 h; no secrets in the notebook.
-4. Export ONNX with a pinned opset; verify parity (max cosine difference < 1e-4); save validation/test embeddings as `.npz` so calibration never needs a GPU again.
-5. Return artifacts (ONNX + embeddings `.npz` + metrics JSON) to `artifacts/` (gitignored), verify checksums, and record model card + ADR (`docs/10_model_selection_adr.md`).
+Do **not** run until the owner approves GPU training on the licensed CelebA data (`docs/DATASET_TERMS.md`: non-commercial research only, no redistribution) and a GPU runtime is available. No fine-tuned weights exist.
+
+What the job does:
+
+1. Reads an identity-disjoint split file from `eval/splits/` (default example: `eval/splits/celeba_subset2000-v1.splits.json`; create a full split if the full dataset is approved).
+2. Aligns train/val/test images to 112×112 with YuNet + the repo 5-point alignment and caches JPEG crops under gitignored data/finetune/aligned/; existing crops are skipped so a restarted session resumes.
+3. Trains a 128-d L2-normalized MobileFaceNet-style embedder with ArcFace loss (scale 64, margin 0.5). Input contract matches the existing SFace embedder: RGB float32 0..255, NCHW 112×112 (the model divides by 255 internally). Drop it in only as a new `model_version` after ONNX parity passes.
+4. Saves `last.pt` and `best.pt` atomically every 100 steps and at each epoch (model, head, optimizer, scheduler, epoch, step, best validation FNMR, RNG state). `--resume` continues; `--max-hours 2` stops at a step boundary and leaves a resumable checkpoint for free Colab/Kaggle session limits.
+5. Early stopping uses validation FNMR at FMR=1e-3 only; the test split is used once after training.
+6. Exports `model.onnx` (opset 13, dynamic batch), `embeddings_val.npz`, `embeddings_test.npz` (so later calibration needs no GPU) and train_summary.json with ONNX-vs-torch parity.
+
+Cloud command (after approval; see the notebook for Colab):
+
+```bash
+python scripts/finetune_mobilefacenet.py \
+  --splits eval/splits/celeba_subset2000-v1.splits.json \
+  --images-dir data/celeba/img_align_celeba/img_align_celeba \
+  --identities data/celeba/Anno/identity_CelebA.txt \
+  --checkpoint-dir /content/drive/MyDrive/idem_finetune/checkpoints \
+  --out-dir data/finetune/out \
+  --epochs 20 --batch-size 64 --workers 4 --resume --max-hours 2
+```
+
+Persistent-path and artifact rules:
+
+- Keep checkpoints on Google Drive or Kaggle persistent output; cache/output paths inside the repo must stay under gitignored `data/` or `artifacts/`.
+- No secrets in the notebook or files. Kaggle credentials come from the environment; image identity labels come from the approved copy with the MD5 verified in `docs/DATASET_TERMS.md`.
+- Do not commit images, crops, checkpoints, embeddings or weights. After a run, record the ONNX checksum, metrics, model card and ADR; evaluate the exported test embeddings with `scripts/run_eval.py` against the frozen split. If the gate passes, run INT8 and check FNMR delta <= 1 pt and size <= 15 MB. Stop after 3 logged attempts without a pass.
+- `--allow-cpu` is only for a tiny smoke test; the job refuses to train on CPU by default because local CPU/time budget was not approved for training.
 
 ## BLOCKED_ON_USER checklist
 
 | Item | Action |
 |---|---|
-| Dataset approval | Complete license screen in `docs/DATASET_TERMS.md`; approve or reject CelebA/consented data |
-| Stage-1 local eval | Provide approved embeddings `.npz`; run `python scripts/run_eval.py --npz <file>.npz --out eval/results/celeba --model-version sface-2021dec@0ba9fbfa --dataset celeba` |
-| Calibration review | Inspect the generated calibration.json in the evaluation output folder; decide on target FMR/margin and named approver (D-05) |
-| Fine-tune decision | Only if FNMR at FMR=1e-3 misses the gate; then run the GPU job above |
-| INT8 quantization | After baseline pass; measure FNMR delta <= 1% and size <= 15 MB |
+| Dataset approval and owner sign-off | Confirm the CelebA terms in `docs/DATASET_TERMS.md` and sign off on local evaluation and any GPU fine-tune; decide whether to attempt LFW/consented data |
+| LFW decision | Decide whether to use LFW given the unclear terms and unreachable official site (currently skipped, D-27) |
+| Full / unaligned run | Decide whether to free disk/obtain unaligned originals and run the full 10,177-identity split |
+| Fine-tune GPU job | Approve GPU training on Colab/Kaggle T4; run `notebooks/idem_finetune_colab.ipynb` (or the command above) and return `model.onnx`, embeddings and metrics |
+| Calibration review | Review validation-fitted threshold 0.371719 and margin 0.1; name an approver (D-05); decide on per-profile calibration next |
+| Open-set threshold/margin | Review unknown-probe FAR 26.96% at the verification threshold and 12.45% uncertain decisions before any candidate-search use |
+| INT8 quantization | Only after a gate pass; measure FNMR delta <= 1% and size <= 15 MB |
+| 30-minute soak | Run once Stage-1 data/model decisions settle |
 
 ## Colab CPU verification run (2026-12-19)
 
@@ -38,7 +67,7 @@ Notebook: `notebooks/idem_colab_eval.ipynb`. Recorded output: `eval/results/cola
 | Install from clean clone | PASS |
 | `scripts/fetch_models.py` | PASS: both SHA256 hashes verified |
 | `ruff check`, `ruff format --check`, `mypy`, `scripts/check_docs.py` | PASS |
-| `pytest` | PASS: exit 0; 122 tests pass in the clean-clone local run |
+| `pytest` | PASS: exit 0; 122 tests passed at that run (now 130) |
 | `make demo`, `make demo-multi` | PASS: stub outputs labelled not evidence |
 | `scripts/run_scenarios.py` | PASS: 5/5 injected anomalies matched, recall 1.0, 0 false alerts |
 | `scripts/run_eval.py --synthetic-demo` | PASS: FMR/FNMR 0.0, rank-1/5 1.0 (not evidence) |
@@ -56,6 +85,4 @@ Notebook: `notebooks/idem_colab_eval.ipynb`. Recorded output: `eval/results/cola
 | Process RSS | 231.86 MB | < 800 MB budget | PASS |
 | Model footprint (FP32) | 38.93 MB | <= 40 MB | PASS |
 
-**Reading:** clean install and functional checks pass on Colab CPU. The latency and throughput targets need more CPU cores than the free 2-vCPU runtime provides; the recorded target-machine benchmark (Ryzen 7 8840HS, 16 logical cores) stays the reference for CPU gates. Both runs are measured; neither uses real face accuracy evidence.
-
-A Kaggle CPU or GPU run can use the same commands or notebook cells. No Kaggle run was made. GPU training, if needed later, requires: T4 GPU, `requirements-train.txt` (to be added with training deps), persistent checkpoint path, fixed seed and listed output files.
+**Reading:** clean install and functional checks pass on Colab CPU. The latency and throughput targets need more CPU cores than the free 2-vCPU runtime provides; the recorded target-machine benchmark (Ryzen 7 8840HS, 16 logical cores) stays the reference for CPU gates. A Kaggle CPU run can use the same commands; no Kaggle run was made. GPU fine-tuning requires a T4 runtime, `requirements-train.txt`, persistent checkpoint storage, a fixed seed and the outputs listed above.

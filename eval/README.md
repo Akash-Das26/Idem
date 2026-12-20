@@ -1,15 +1,34 @@
 # Evaluation
 
-Tooling for the evaluation plan in `docs/09_evaluation_plan.md`.
+Tooling for the evaluation plan in `docs/09_evaluation_plan.md` and the
+EVALUATION RUN INSTRUCTIONS (sections 1–9).
 
-- `scripts/make_splits.py` — seeded identity-disjoint splits and pairs from an embeddings `.npz`.
-- `scripts/run_eval.py` — calibration on validation, verification/open-set metrics on test.
+- `scripts/run_face_eval.py` — full Stage-1 image run: detect → quality gate →
+  align → embed → identity-disjoint splits/pairs → calibration on validation →
+  test verification/open-set/decision metrics → robustness and fairness slices →
+  sanity checks → `metrics.json`, `run.json`, `REPORT.md`, SVG plots and
+  `error_analysis.json` under eval/results/<run_id>/. Raw/extracted arrays stay
+  under gitignored data/eval/<run_id>/.
+- `scripts/make_splits.py` — seeded identity-disjoint splits and pairs from an
+  embeddings `.npz` (legacy embeddings-only path).
+- `scripts/run_eval.py` — calibration and verification/open-set metrics from an
+  embeddings `.npz`, or the synthetic self-test (`--synthetic-demo`).
 - `scripts/run_scenarios.py` — synthetic multi-source anomaly scenario with ground truth.
 - `scripts/bench.py` — latency, matching time, RSS and throughput on this machine.
+- `scripts/ingest_consented.py` — validate a consent manifest, encrypt consented
+  images at rest with `IDEM_CONSENT_KEY`, and write identity-disjoint lists
+  (`docs/CONSENT_TEMPLATE.md`).
+- `scripts/delete_consented.py` — delete a person's / consent's encrypted files,
+  remove index and list entries, and append a deletion record.
 
-No CelebA or other real-person data is downloaded by this repository. Stage-1
-CelebA evaluation is blocked until the license screen and data access are
-approved by the project owner. `--synthetic-demo` exercises the harness with
-random embeddings and is labelled **not evidence**.
-
-Results are written under `eval/results/<name>/` with `run.json` and `metrics.json`.
+Rules:
+- Before downloading any dataset, record source URL, licence/terms and date in
+  `docs/DATASET_TERMS.md` (`http://` and `https://` links are not checked by
+  `scripts/check_docs.py`).
+- Datasets and images live only under gitignored data/. Do not commit images,
+  embeddings, raw model inputs or face crops.
+- `--synthetic-demo` exercises the harness with random embeddings and is labelled
+  **not evidence**.
+- Reports from real data carry the caveats from the evaluation instructions:
+  possible pretraining overlap, domain gap, coarse attribute labels, and no
+  claim of perfect/robust/real-time-at-scale performance.

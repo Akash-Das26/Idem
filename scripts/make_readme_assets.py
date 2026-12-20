@@ -674,13 +674,33 @@ def make_anomaly() -> None:
 
 def make_gates() -> None:
     rows = [
-        ("Latency p95 (detect → decision)", "≤ 80 ms per face", "28.88 ms", "PASS", GREEN),
+        (
+            "Verification FNMR @ FMR=1e-3",
+            "≤ 5%",
+            "13.76% [11.30%, 16.38%] · subset2000-v1",
+            "FAIL",
+            RED,
+        ),
+        (
+            "Open-set rank-1",
+            "≥ 90%",
+            "91.65% · unknown FAR 26.96% (flagged)",
+            "PASS",
+            GREEN,
+        ),
+        (
+            "Latency p95 (detect → decision)",
+            "≤ 80 ms per face",
+            "24.05 ms Stage-1 · 28.88 ms benchmark",
+            "PASS",
+            GREEN,
+        ),
         ("Matching @ 10k gallery", "≤ 5 ms", "p50 0.018 ms · p95 0.020 ms", "PASS", GREEN),
         ("Model footprint (FP32)", "≤ 40 MB", "38.93 MB", "PASS", GREEN),
         (
             "Security and privacy",
             "tamper + role tests pass",
-            "122 tests pass · audit chain verifies",
+            "130 tests pass · audit chain verifies",
             "PASS",
             GREEN,
         ),
@@ -688,32 +708,42 @@ def make_gates() -> None:
         (
             "Throughput 6 sources × 4 fps",
             "24 faces/s required",
-            "34.62 est. · live CPU not measured",
+            "46.10 est. · live CPU not measured",
             "PARTIAL",
             AMBER,
         ),
         (
             "Calibration procedure",
             "fit on validation only",
-            "harness only · real data pending",
-            "PARTIAL",
+            "thr 0.371719 · margin 0.1 · PASS",
+            "PASS",
+            GREEN,
+        ),
+        ("INT8 quantisation", "≤ 15 MB · FNMR drop ≤ 1 pt", "not produced", "NOT STARTED", SLATE),
+        (
+            "Robustness slices",
+            "per-slice report",
+            "8 synthetic slices · 7 flagged weak",
+            "REPORTED",
             AMBER,
         ),
-        ("Verification FNMR @ FMR=1e-3", "≤ 5%", "real faces not measured", "BLOCKED", RED),
-        ("Open-set rank-1", "≥ 90%", "real faces not measured", "BLOCKED", RED),
-        ("INT8 quantisation", "≤ 15 MB · FNMR drop ≤ 1 pt", "not produced", "NOT STARTED", SLATE),
-        ("Robustness slices", "per-slice report", "not measured", "NOT MEASURED", SLATE),
         ("30-minute stability soak", "RSS growth ≤ 10%", "not run", "NOT MEASURED", SLATE),
-        ("Fairness slices", "demographic slices reported", "not measured", "NOT MEASURED", SLATE),
+        (
+            "Fairness slices",
+            "demographic slices reported",
+            "40 attrs · 15 groups flagged (coarse)",
+            "REPORTED",
+            AMBER,
+        ),
     ]
     c = Canvas(1700, 1040)
     header(
         c,
         "GATE SCOREBOARD // PROTOTYPE v0.1.0",
-        "Measured locally on CPU · real-face accuracy gates are blocked on dataset approval",
+        "Stage-1 development run on a 2,000-identity CelebA aligned subset · possibly optimistic",
     )
     # Table header.
-    x_gate, x_target, x_measured, x_status = 70, 560, 980, 1450
+    x_gate, x_target, x_measured, x_status = 70, 520, 900, 1450
     y = 142
     c.rect(50, y, 1600, 46, fill=CARD_2, outline=BORDER, radius=10)
     for x, label in [
@@ -736,7 +766,7 @@ def make_gates() -> None:
     c.text(
         70,
         956,
-        "Gate definitions and measured values: docs/FINAL_REPORT.md and eval/results/*.json. No accuracy on real face data has been measured.",
+        "Source: docs/FINAL_REPORT.md, docs/MODEL_CARD.md and eval/results/celeba-subset2000-v1/REPORT.md.",
         12.5,
         MUTED,
         anchor="la",
@@ -744,7 +774,7 @@ def make_gates() -> None:
     c.text(
         70,
         982,
-        "PASS = measured inside gate · PARTIAL = some evidence or estimate only · BLOCKED = needs approved face data · NOT MEASURED = no run yet.",
+        "Not the full CelebA benchmark; SFace pretraining overlap is possible; aligned stills only; no CCTV/drone transfer claim.",
         12.5,
         MUTED,
         anchor="la",
@@ -830,7 +860,7 @@ def make_synthetic() -> None:
     c.text(
         80,
         758,
-        "REAL-FACE ACCURACY: NOT MEASURED",
+        "SYNTHETIC HARNESS ONLY — NOT EVIDENCE",
         14,
         AMBER,
         bold=True,

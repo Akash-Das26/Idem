@@ -1,0 +1,500 @@
+{
+  "slices": {
+    "brightness_contrast": {
+      "at_clean_threshold": {
+        "fmr": 0.0016666666666666668,
+        "fmr_ci": [
+          0.000668,
+          0.002653
+        ],
+        "fnmr": 0.148,
+        "fnmr_ci": [
+          0.122168,
+          0.17493
+        ],
+        "n_genuine_identities": 337,
+        "n_genuine_pairs": 6000,
+        "n_impostor_identities": 339,
+        "n_impostor_pairs": 6000,
+        "threshold": 0.371719
+      },
+      "detection_failure_rate": 0.0028932541495355567,
+      "extraction": {
+        "decode_error": 0,
+        "degradation": "brightness_contrast",
+        "embeddings": 6541,
+        "faces_detected": 6548,
+        "images_per_second": 45.961,
+        "images_processed": 6567,
+        "insufficient_quality": 7,
+        "low_quality": 3,
+        "no_face": 19,
+        "ort_threads": 1,
+        "profile": "camera",
+        "quality_passing": 6541,
+        "usable": 6538,
+        "wall_seconds": 142.882,
+        "workers": 10
+      },
+      "n_images": 6567,
+      "quality_passing": {
+        "fmr": 0.0016806722689075631,
+        "fmr_ci": [
+          0.000674,
+          0.002675
+        ],
+        "fnmr": 0.14040692786278797,
+        "fnmr_ci": [
+          0.116469,
+          0.165636
+        ],
+        "n_genuine_identities": 337,
+        "n_genuine_pairs": 5947,
+        "n_impostor_identities": 339,
+        "n_impostor_pairs": 5950,
+        "threshold": 0.371719
+      },
+      "quality_rejection_rate": 0.00395918988883813,
+      "slice_calibrated": {
+        "achieved_fmr": 0.0008403361344537816,
+        "fnmr_at_fmr_1e-3": 0.1516731124936943,
+        "note": "threshold fitted on this degraded slice (indicative only)",
+        "threshold": 0.38827818632125854
+      }
+    },
+    "downscale_0.5": {
+      "at_clean_threshold": {
+        "fmr": 0.0021666666666666666,
+        "fmr_ci": [
+          0.001152,
+          0.003483
+        ],
+        "fnmr": 0.15216666666666667,
+        "fnmr_ci": [
+          0.12647,
+          0.178181
+        ],
+        "n_genuine_identities": 337,
+        "n_genuine_pairs": 6000,
+        "n_impostor_identities": 339,
+        "n_impostor_pairs": 6000,
+        "threshold": 0.371719
+      },
+      "detection_failure_rate": 0.0007613826709304097,
+      "extraction": {
+        "decode_error": 0,
+        "degradation": "downscale_0.5",
+        "embeddings": 6516,
+        "faces_detected": 6562,
+        "images_per_second": 45.9,
+        "images_processed": 6567,
+        "insufficient_quality": 46,
+        "low_quality": 22,
+        "no_face": 5,
+        "ort_threads": 1,
+        "profile": "camera",
+        "quality_passing": 6516,
+        "usable": 6494,
+        "wall_seconds": 143.073,
+        "workers": 10
+      },
+      "n_images": 6567,
+      "quality_passing": {
+        "fmr": 0.002207505518763797,
+        "fmr_ci": [
+          0.001026,
+          0.003495
+        ],
+        "fnmr": 0.1389641164522681,
+        "fnmr_ci": [
+          0.116364,
+          0.165439
+        ],
+        "n_genuine_identities": 337,
+        "n_genuine_pairs": 5908,
+        "n_impostor_identities": 339,
+        "n_impostor_pairs": 5889,
+        "threshold": 0.371719
+      },
+      "quality_rejection_rate": 0.0077661032434901784,
+      "slice_calibrated": {
+        "achieved_fmr": 0.0008490405841399219,
+        "fnmr_at_fmr_1e-3": 0.16249153689911983,
+        "note": "threshold fitted on this degraded slice (indicative only)",
+        "threshold": 0.402209997177124
+      }
+    },
+    "gaussian_blur": {
+      "at_clean_threshold": {
+        "fmr": 0.002,
+        "fmr_ci": [
+          0.000993,
+          0.003163
+        ],
+        "fnmr": 0.2845,
+        "fnmr_ci": [
+          0.254981,
+          0.315392
+        ],
+        "n_genuine_identities": 337,
+        "n_genuine_pairs": 6000,
+        "n_impostor_identities": 339,
+        "n_impostor_pairs": 6000,
+        "threshold": 0.371719
+      },
+      "detection_failure_rate": 0.0013704888076747374,
+      "extraction": {
+        "decode_error": 0,
+        "degradation": "gaussian_blur",
+        "embeddings": 6031,
+        "faces_detected": 6558,
+        "images_per_second": 47.571,
+        "images_processed": 6567,
+        "insufficient_quality": 527,
+        "low_quality": 158,
+        "no_face": 9,
+        "ort_threads": 1,
+        "profile": "camera",
+        "quality_passing": 6031,
+        "usable": 5873,
+        "wall_seconds": 138.045,
+        "workers": 10
+      },
+      "n_images": 6567,
+      "quality_passing": {
+        "fmr": 0.002412060301507538,
+        "fmr_ci": [
+          0.001172,
+          0.003828
+        ],
+        "fnmr": 0.14635116325313183,
+        "fnmr_ci": [
+          0.120673,
+          0.173172
+        ],
+        "n_genuine_identities": 336,
+        "n_genuine_pairs": 5029,
+        "n_impostor_identities": 339,
+        "n_impostor_pairs": 4975,
+        "threshold": 0.371719
+      },
+      "quality_rejection_rate": 0.08162022232373992,
+      "slice_calibrated": {
+        "achieved_fmr": 0.0008040201005025126,
+        "fnmr_at_fmr_1e-3": 0.16325313183535495,
+        "note": "threshold fitted on this degraded slice (indicative only)",
+        "threshold": 0.3932594656944275
+      }
+    },
+    "jpeg_q25": {
+      "at_clean_threshold": {
+        "fmr": 0.0013333333333333333,
+        "fmr_ci": [
+          0.00049,
+          0.002238
+        ],
+        "fnmr": 0.15966666666666668,
+        "fnmr_ci": [
+          0.134079,
+          0.184963
+        ],
+        "n_genuine_identities": 337,
+        "n_genuine_pairs": 6000,
+        "n_impostor_identities": 339,
+        "n_impostor_pairs": 6000,
+        "threshold": 0.371719
+      },
+      "detection_failure_rate": 0.0010659357393025734,
+      "extraction": {
+        "decode_error": 0,
+        "degradation": "jpeg_q25",
+        "embeddings": 6555,
+        "faces_detected": 6560,
+        "images_per_second": 46.462,
+        "images_processed": 6567,
+        "insufficient_quality": 5,
+        "low_quality": 0,
+        "no_face": 7,
+        "ort_threads": 1,
+        "profile": "camera",
+        "quality_passing": 6555,
+        "usable": 6555,
+        "wall_seconds": 141.343,
+        "workers": 10
+      },
+      "n_images": 6567,
+      "quality_passing": {
+        "fmr": 0.0013393604553825547,
+        "fmr_ci": [
+          0.000492,
+          0.002252
+        ],
+        "fnmr": 0.15784199098045765,
+        "fnmr_ci": [
+          0.130944,
+          0.183575
+        ],
+        "n_genuine_identities": 337,
+        "n_genuine_pairs": 5987,
+        "n_impostor_identities": 339,
+        "n_impostor_pairs": 5973,
+        "threshold": 0.371719
+      },
+      "quality_rejection_rate": 0.001827318410232983,
+      "slice_calibrated": {
+        "achieved_fmr": 0.0008371002846140967,
+        "fnmr_at_fmr_1e-3": 0.17287456155002506,
+        "note": "threshold fitted on this degraded slice (indicative only)",
+        "threshold": 0.3876979947090149
+      }
+    },
+    "motion_blur": {
+      "at_clean_threshold": {
+        "fmr": 0.0165,
+        "fmr_ci": [
+          0.013464,
+          0.019902
+        ],
+        "fnmr": 0.19466666666666665,
+        "fnmr_ci": [
+          0.168171,
+          0.220713
+        ],
+        "n_genuine_identities": 337,
+        "n_genuine_pairs": 6000,
+        "n_impostor_identities": 339,
+        "n_impostor_pairs": 6000,
+        "threshold": 0.371719
+      },
+      "detection_failure_rate": 0.0031978072179077205,
+      "extraction": {
+        "decode_error": 0,
+        "degradation": "motion_blur",
+        "embeddings": 6460,
+        "faces_detected": 6546,
+        "images_per_second": 66.09,
+        "images_processed": 6567,
+        "insufficient_quality": 86,
+        "low_quality": 9,
+        "no_face": 21,
+        "ort_threads": 1,
+        "profile": "camera",
+        "quality_passing": 6460,
+        "usable": 6451,
+        "wall_seconds": 99.365,
+        "workers": 14
+      },
+      "n_images": 6567,
+      "quality_passing": {
+        "fmr": 0.017157712305025996,
+        "fmr_ci": [
+          0.01364,
+          0.02061
+        ],
+        "fnmr": 0.1627101022353145,
+        "fnmr_ci": [
+          0.138356,
+          0.1879
+        ],
+        "n_genuine_identities": 337,
+        "n_genuine_pairs": 5771,
+        "n_impostor_identities": 339,
+        "n_impostor_pairs": 5770,
+        "threshold": 0.371719
+      },
+      "quality_rejection_rate": 0.016293589157910765,
+      "slice_calibrated": {
+        "achieved_fmr": 0.0008665511265164644,
+        "fnmr_at_fmr_1e-3": 0.3448275862068966,
+        "note": "threshold fitted on this degraded slice (indicative only)",
+        "threshold": 0.4866308569908142
+      }
+    },
+    "occlusion": {
+      "at_clean_threshold": {
+        "fmr": 0.0018333333333333333,
+        "fmr_ci": [
+          0.000825,
+          0.002945
+        ],
+        "fnmr": 0.29083333333333333,
+        "fnmr_ci": [
+          0.261145,
+          0.321651
+        ],
+        "n_genuine_identities": 337,
+        "n_genuine_pairs": 6000,
+        "n_impostor_identities": 339,
+        "n_impostor_pairs": 6000,
+        "threshold": 0.371719
+      },
+      "detection_failure_rate": 0.011420740063956145,
+      "extraction": {
+        "decode_error": 0,
+        "degradation": "occlusion",
+        "embeddings": 6400,
+        "faces_detected": 6492,
+        "images_per_second": 45.898,
+        "images_processed": 6567,
+        "insufficient_quality": 92,
+        "low_quality": 2,
+        "no_face": 75,
+        "ort_threads": 1,
+        "profile": "camera",
+        "quality_passing": 6400,
+        "usable": 6398,
+        "wall_seconds": 143.077,
+        "workers": 10
+      },
+      "n_images": 6567,
+      "quality_passing": {
+        "fmr": 0.001950008863676653,
+        "fmr_ci": [
+          0.000896,
+          0.00307
+        ],
+        "fnmr": 0.25390145537436437,
+        "fnmr_ci": [
+          0.224483,
+          0.283254
+        ],
+        "n_genuine_identities": 337,
+        "n_genuine_pairs": 5703,
+        "n_impostor_identities": 339,
+        "n_impostor_pairs": 5641,
+        "threshold": 0.371719
+      },
+      "quality_rejection_rate": 0.02543018120907568,
+      "slice_calibrated": {
+        "achieved_fmr": 0.0008863676653075696,
+        "fnmr_at_fmr_1e-3": 0.31772751183587583,
+        "note": "threshold fitted on this degraded slice (indicative only)",
+        "threshold": 0.408385306596756
+      }
+    },
+    "perspective": {
+      "at_clean_threshold": {
+        "fmr": 0.0018333333333333333,
+        "fmr_ci": [
+          0.000826,
+          0.002902
+        ],
+        "fnmr": 0.126,
+        "fnmr_ci": [
+          0.100673,
+          0.150865
+        ],
+        "n_genuine_identities": 337,
+        "n_genuine_pairs": 6000,
+        "n_impostor_identities": 339,
+        "n_impostor_pairs": 6000,
+        "threshold": 0.371719
+      },
+      "detection_failure_rate": 0.0007613826709304097,
+      "extraction": {
+        "decode_error": 0,
+        "degradation": "perspective",
+        "embeddings": 6551,
+        "faces_detected": 6562,
+        "images_per_second": 65.345,
+        "images_processed": 6567,
+        "insufficient_quality": 11,
+        "low_quality": 3,
+        "no_face": 5,
+        "ort_threads": 1,
+        "profile": "camera",
+        "quality_passing": 6551,
+        "usable": 6548,
+        "wall_seconds": 100.498,
+        "workers": 14
+      },
+      "n_images": 6567,
+      "quality_passing": {
+        "fmr": 0.0018428547495392862,
+        "fmr_ci": [
+          0.000833,
+          0.00291
+        ],
+        "fnmr": 0.12293025589563472,
+        "fnmr_ci": [
+          0.098549,
+          0.147423
+        ],
+        "n_genuine_identities": 337,
+        "n_genuine_pairs": 5979,
+        "n_impostor_identities": 339,
+        "n_impostor_pairs": 5969,
+        "threshold": 0.371719
+      },
+      "quality_rejection_rate": 0.0024364245469773106,
+      "slice_calibrated": {
+        "achieved_fmr": 0.0008376612497905847,
+        "fnmr_at_fmr_1e-3": 0.13146011038635222,
+        "note": "threshold fitted on this degraded slice (indicative only)",
+        "threshold": 0.38401374220848083
+      }
+    },
+    "rotate_10": {
+      "at_clean_threshold": {
+        "fmr": 0.0015,
+        "fmr_ci": [
+          0.000655,
+          0.002523
+        ],
+        "fnmr": 0.13333333333333333,
+        "fnmr_ci": [
+          0.108306,
+          0.158669
+        ],
+        "n_genuine_identities": 337,
+        "n_genuine_pairs": 6000,
+        "n_impostor_identities": 339,
+        "n_impostor_pairs": 6000,
+        "threshold": 0.371719
+      },
+      "detection_failure_rate": 0.0010659357393025734,
+      "extraction": {
+        "decode_error": 0,
+        "degradation": "rotate_10",
+        "embeddings": 6550,
+        "faces_detected": 6560,
+        "images_per_second": 65.558,
+        "images_processed": 6567,
+        "insufficient_quality": 10,
+        "low_quality": 2,
+        "no_face": 7,
+        "ort_threads": 1,
+        "profile": "camera",
+        "quality_passing": 6550,
+        "usable": 6548,
+        "wall_seconds": 100.171,
+        "workers": 14
+      },
+      "n_images": 6567,
+      "quality_passing": {
+        "fmr": 0.0015103205235777815,
+        "fmr_ci": [
+          0.000656,
+          0.00255
+        ],
+        "fnmr": 0.12883230021779193,
+        "fnmr_ci": [
+          0.104249,
+          0.154567
+        ],
+        "n_genuine_identities": 337,
+        "n_genuine_pairs": 5969,
+        "n_impostor_identities": 339,
+        "n_impostor_pairs": 5959,
+        "threshold": 0.371719
+      },
+      "quality_rejection_rate": 0.0025887010811633925,
+      "slice_calibrated": {
+        "achieved_fmr": 0.0006712535660345696,
+        "fnmr_at_fmr_1e-3": 0.13771150946557212,
+        "note": "threshold fitted on this degraded slice (indicative only)",
+        "threshold": 0.38605692982673645
+      }
+    }
+  }
+}

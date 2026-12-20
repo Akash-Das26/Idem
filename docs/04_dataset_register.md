@@ -6,7 +6,7 @@ Purpose: track every dataset's license/terms, permitted use, risks and consent s
 
 | ID | Dataset | Type | License / terms | Permitted use (plan) | Not permitted | Consent status | Risks / notes |
 |---|---|---|---|---|---|---|---|
-| DS-01 | **CelebA** (celebrity faces) | Stills, ~200k images, public figures | **TO CONFIRM** — check original license/terms before use. Not verified in this session. | Pipeline development and baseline testing only (stage 1), within its terms | Resident gallery; operational identity gallery; live surveillance; any claim about hostel/CCTV/drone performance | No consent from subjects; public dataset | Stills, not video; studio-like quality; bias and domain gap; publicity/privacy concerns; derived models may carry restrictions |
+| DS-01 | **CelebA** (celebrity faces) | Stills, ~200k images, public figures | **CONFIRMED for non-commercial research use only** (official CUHK terms checked 2026-12-19; see `docs/DATASET_TERMS.md`) | Pipeline development and baseline testing only (stage 1), within its terms | Resident gallery; operational identity gallery; live surveillance; any claim about hostel/CCTV/drone performance | No consent from subjects; public dataset | Stills, not video; studio-like quality; bias and domain gap; publicity/privacy concerns; derived models may carry restrictions |
 | DS-02 | **Consented team test data** (team-recorded clips/images) | Short clips/images, varied lighting, angle, distance, occlusion | Internal consent form + authorization record (see `02_lawful_use_privacy_plan.md`) | Condition testing (stage 2); 5–6 source simulation via file adapters | Operational use without new consent; public release | Written consent required per participant; status **TO CONFIRM** | Small N; may not represent target population; withdrawal handling needed |
 | DS-03 | **Target-domain pilot data** (consented camera/drone-like footage) | Purpose-collected footage | Internal consent + authorization; drone footage needs legal review first | Stage 3 pilot only, after legal review | Any deployment; any live drone operation before approval | Not collected yet | Drone/aviation rules; accidental bystander capture; storage/retention **TO CONFIRM** |
 | DS-04 | **Operational validation set** (independent multi-source sequences) | Held-out multi-source sequences | Internal, restricted | Stage 4 system-level validation | Reuse as gallery enrollment | Not collected yet | Requires representative consent coverage; independent from train/dev |
@@ -36,7 +36,7 @@ Purpose: track every dataset's license/terms, permitted use, risks and consent s
 
 | # | Gap | Status |
 |---|---|---|
-| DG-01 | CelebA license text not verified here | TO CONFIRM |
+| DG-01 | CelebA license text verified 2026-12-19 (non-commercial research only); owner sign-off for Stage-1 academic evaluation recorded | CONFIRMED |
 | DG-02 | Consent form wording and approver | TO CONFIRM |
 | DG-03 | Retention period for test clips and templates | TO CONFIRM |
 | DG-04 | Who may authorize target-domain footage | TO CONFIRM (D-10) |

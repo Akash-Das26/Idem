@@ -160,7 +160,14 @@ def main(argv: list[str] | None = None) -> int:
     unknown = [p for p in gp["probes"] if not p["known"]]
     rank = rank_k_accuracy(known, k_values=(1, 5))
     dir_far = dir_at_far(
-        [(p["identity"], p["best_score"]) for p in known],
+        [
+            {
+                "identity": p["identity"],
+                "best_identity": p["best_identity"],
+                "best_score": p["best_score"],
+            }
+            for p in known
+        ],
         [p["best_score"] for p in unknown],
     )
 
