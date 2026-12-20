@@ -1,52 +1,76 @@
 <div align="center">
 
-<img src="docs/assets/readme/hero.png" alt="Idem — abstract multi-view biometric mesh" width="100%" />
+<img src="docs/assets/readme/hero_futuristic.png" alt="Idem — futuristic multi-view face re-identification artwork" width="100%" />
 
-# IDEM
+# ⚡ I D E M ⚡
 
 ### MULTI-VIEW FACE RE-IDENTIFICATION // CPU-FIRST // AUDIT-READY
 
 **Six cameras. One identity graph. Zero forced guesses.**
 
-[![CI](https://img.shields.io/github/actions/workflow/status/Akash-Das26/Idem/ci.yml?branch=main&style=flat-square&label=ci&labelColor=070b17)](https://github.com/Akash-Das26/Idem/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/python-3.11--3.13-22d3ee?style=flat-square&labelColor=070b17)
-![Tests](https://img.shields.io/badge/tests-135%20passing-34d399?style=flat-square&labelColor=070b17)
-![License](https://img.shields.io/badge/license-Idem%20Group%20License-f472b6?style=flat-square&labelColor=070b17)
-![Status](https://img.shields.io/badge/status-prototype%20%C2%B7%20FNMR%20gate%20miss-f87171?style=flat-square&labelColor=070b17)
+[![CI](https://img.shields.io/github/actions/workflow/status/Akash-Das26/Idem/ci.yml?branch=main&style=for-the-badge&label=ci&labelColor=070b17)](https://github.com/Akash-Das26/Idem/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.11--3.13-22d3ee?style=for-the-badge&labelColor=070b17)
+![Tests](https://img.shields.io/badge/tests-138%20passing-34d399?style=for-the-badge&labelColor=070b17)
+![License](https://img.shields.io/badge/license-Idem%20Group%20License-f472b6?style=for-the-badge&labelColor=070b17)
+![Status](https://img.shields.io/badge/status-prototype%20%C2%B7%20FNMR%20gate%20miss-f87171?style=for-the-badge&labelColor=070b17)
+![Runtime](https://img.shields.io/badge/runtime-ONNX%20Runtime%20CPU-a78bfa?style=for-the-badge&labelColor=070b17)
 
 </div>
 
-> **Prototype status (2026-12-20).** S1–S6 implementation is complete and verified on local CPU. Stage-1 evaluation ran on a **2,000-identity subset of CelebA aligned images** (39,632 images; not the full benchmark). The baseline **misses the primary verification gate**: FNMR@FMR=1e-3 = **13.76%** (target ≤ 5%); open-set rank-1 is **91.65%** (target ≥ 90%); latency p95 is **24.05 ms**. LFW sanity was skipped (terms unclear), the full 10,177-identity set and unaligned originals were not run, and GPU fine-tuning is **blocked on owner approval**. No deployed model exists. Details: [eval/results/celeba-subset2000-v1/REPORT.md](eval/results/celeba-subset2000-v1/REPORT.md).
+> ### 🚨 REALITY CHECK // 2026-12-20
+> **This is a verified CPU prototype, not a deployed face-recognition product.** Stage-1 evaluation ran on a **2,000-identity subset of CelebA aligned stills** (39,632 images; not the full benchmark). The YuNet + SFace baseline **misses the primary accuracy gate**: FNMR@FMR=1e-3 = **13.76%** against a target of ≤ 5%. Open-set rank-1 is **91.65%** (target ≥ 90%, PASS), unknown-probe FAR is **26.96%** (flagged warning), and efficiency targets PASS on the target CPU. LFW sanity was **skipped** (terms unclear); the full 10,177-identity set and unaligned originals were **not run**; GPU fine-tuning is **BLOCKED_ON_USER**. No model is approved for deployment.
 
-**Source of truth:** [face_reidentification_vision_blueprint.pdf](face_reidentification_vision_blueprint.pdf) · **Progress:** [docs/PROGRESS.md](docs/PROGRESS.md) · **Full report:** [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md)
+**Source of truth:** [face_reidentification_vision_blueprint.pdf](face_reidentification_vision_blueprint.pdf) · **Progress:** [docs/PROGRESS.md](docs/PROGRESS.md) · **Full report:** [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md) · **Stage-1 report:** [eval/results/celeba-subset2000-v1/REPORT.md](eval/results/celeba-subset2000-v1/REPORT.md)
 
 ---
 
-## ◈ // WHAT IS IDEM
+## ⚡ // 30-SECOND SCAN // ACTUAL MEASURED NUMBERS
+
+| Signal | Actual result | Verdict |
+|---|---|---|
+| FNMR @ FMR=1e-3 (quality-passing test pairs) | **13.76%** · 95% CI [11.30%, 16.38%] | 🔴 **FAIL** — target ≤ 5% |
+| FNMR @ FMR=1e-2 / 1e-4 | **9.29%** / **18.02%** | 🟣 reported |
+| Open-set rank-1 / rank-5 | **91.65%** / **94.80%** · 4,985 known probes | 🟢 **PASS** — target ≥ 90% |
+| Unknown-probe FAR (frozen verification threshold) | **26.96%** · 172/638 | 🟡 **FLAGGED** warning |
+| 1:N decisions over 6,296 non-gallery test images | match **66.03%** · no_match 21.36% · uncertain 12.45% · insufficient 0.16% | 🟣 match precision **99.09%** |
+| Detection failure / quality rejection | 0.048% / 0.16% | 🟣 reported |
+| Stage-1 latency p95 (200 faces, 2 ORT threads) | **24.05 ms** · p50 21.19 ms | 🟢 **PASS** — target ≤ 80 ms |
+| Matching @ 10k templates p95 | **0.02 ms** | 🟢 **PASS** — target ≤ 5 ms |
+| Model footprint (FP32 ONNX) | **38.93 MB** | 🟢 **PASS** — target ≤ 40 MB |
+| Throughput estimate (single process) | **46.10 faces/s** | 🟢 **PASS estimate** — target ≥ 24 faces/s |
+| Sanity checks | **7 pass · 0 fail · 1 skipped (LFW)** | 🟢 **PASS** (1 skipped) |
+| Robustness / fairness slices | 7 of 8 weak · 15 of 40 attribute groups flagged | 🟡 reported |
+| Tests / security scan | **138 tests pass** · bandit 0 medium/high · pip-audit 0 known vulns | 🟢 **PASS** |
+
+> 🎨 **About the hero image:** it is procedural futuristic artwork generated for this README. It is **illustrative, not evidence**. Every chart below is rendered from the committed result JSON files or real evaluation plots.
+
+---
+
+## ⚡ // WHAT IS IDEM
 
 Idem is a modular, CPU-first face re-identification engine. It takes face observations from multiple cameras, recorded drones, image folders or synthetic test feeds, compares them across sources, and returns one of four honest outcomes with full provenance.
 
 | Outcome | When it fires | What it means |
 |---|---|---|
-| **MATCH** | Score passes a calibrated threshold **and** a margin over the second-best identity | A calibrated 1:N identification with a clear winner |
-| **NO MATCH** | Best score sits below the calibrated threshold | No enrolled identity fits in the gallery |
-| **UNCERTAIN** | Thresholds are uncalibrated, or the top-two margin is too thin | The system refuses to guess |
-| **INSUFFICIENT QUALITY** | Size, blur, pose, occlusion or confidence fails the quality gate | The face is rejected before matching |
+| 🟢 **MATCH** | Score passes a calibrated threshold **and** a margin over the second-best identity | A calibrated 1:N identification with a clear winner |
+| 🩷 **NO MATCH** | Best score sits below the calibrated threshold | No enrolled identity fits in the gallery |
+| 🟡 **UNCERTAIN** | Thresholds are uncalibrated, or the top-two margin is too thin | The system refuses to guess |
+| 🟣 **INSUFFICIENT QUALITY** | Size, blur, pose, occlusion or confidence fails the quality gate | The face is rejected before matching |
 
 A separate anomaly layer watches sequences across sources, flags conflicts for **human review**, and never marks anyone as guilty. The consent-based hostel access path is **design only** in this phase ([docs/12_hostel_biometric_design.md](docs/12_hostel_biometric_design.md)).
 
-### Core design rules
+### 🧩 Core design rules
 
-- **No forced binary.** `uncertain` and `insufficient_quality` are valid outputs.
-- **Provenance or it didn't happen.** Every observation keeps `source_id`, `observation_id`, `timestamp`, `quality`, `model_version` and `provenance`.
-- **Similarity is not probability.** Scores become decisions only after validation-only calibration.
-- **Review, not enforcement.** Anomaly signals route to a person. They are never proof of wrongdoing.
-- **Privacy by default.** Templates are encrypted at rest. Raw frames are not stored by default. No face data, model weights or secrets are committed.
-- **No unmeasured claims.** Stub outputs are marked `not evidence`. Blocked gates are reported as blocked.
+- **No forced binary.** `uncertain` and `insufficient_quality` are valid outputs. 🟡
+- **Provenance or it didn't happen.** Every observation keeps `source_id`, `observation_id`, `timestamp`, `quality`, `model_version` and `provenance`. 🏷️
+- **Similarity is not probability.** Scores become decisions only after validation-only calibration. 🎚️
+- **Review, not enforcement.** Anomaly signals route to a person. They are never proof of wrongdoing. 🧑‍⚖️
+- **Privacy by default.** Templates are encrypted at rest. Raw frames are not stored by default. No face data, model weights or secrets are committed. 🔐
+- **No unmeasured claims.** Stub outputs are marked `not evidence`. Blocked gates are reported as blocked. 🧪
 
 ---
 
-## ◈ // SYSTEM MAP
+## 🛰️ // SYSTEM MAP
 
 <div align="center">
 <img src="docs/assets/readme/architecture.png" alt="Idem pipeline architecture" width="100%" />
@@ -66,7 +90,7 @@ A separate anomaly layer watches sequences across sources, flags conflicts for *
 
 ---
 
-## ◈ // SMALL THEORY, FAST
+## 🧠 // SMALL THEORY DROP // 60-SECOND VERSION
 
 | Concept | One-line theory | In Idem |
 |---|---|---|
@@ -74,6 +98,7 @@ A separate anomaly layer watches sequences across sources, flags conflicts for *
 | **Cosine similarity** | For two unit vectors, cosine similarity is their dot product. It measures angle, not probability. | One matrix multiply against pre-normalized gallery templates |
 | **Threshold + margin** | A match needs the top score above a cutoff **and** a safe gap above the runner-up. | Null thresholds return `uncertain` with reason `uncalibrated`; no silent default |
 | **FMR / FNMR** | FMR = share of impostor pairs wrongly accepted. FNMR = share of genuine pairs wrongly rejected. Report both at a fixed operating point. | Calibration targets FMR on validation pairs only; test is held out |
+| **Why precision can look high while FNMR is bad** | Precision asks “of matches, how many were right?” FNMR asks “of same-person pairs, how many did we reject?” A cautious threshold can keep precision high while rejecting many genuine pairs. | Match precision 99.09%, yet FNMR 13.76% — both are true. Unknown FAR 26.96% is the open-set risk. |
 | **Quality gate** | Tiny, blurry, side-turned or occluded faces produce weak embeddings and false confidence. Reject early. | Size ratio, Laplacian blur, landmark pose, occlusion heuristic, detector confidence |
 | **Anomaly layer** | One person appearing in two places in an impossible time is an inconsistency signal, not a verdict. | AN-01..AN-05 cross-observation checks → review queue |
 | **Encrypted template + hash chain** | Encrypt stored templates so a leaked database is not a face database. Chain audit entries with SHA256 so edits break the chain. | Fernet key from `IDEM_TEMPLATE_KEY`; `verify_audit_chain()` detects tampering |
@@ -81,35 +106,131 @@ A separate anomaly layer watches sequences across sources, flags conflicts for *
 
 ---
 
-## ◈ // STAGE-1 DEVELOPMENT EVALUATION (CelebA SUBSET)
+## 📊 // STAGE-1 MISSION CONTROL // ACTUAL RUN
 
-> **Development benchmark, possibly optimistic.** Run `subset2000-v1`: 2,000 of 10,177 identities (seed 99), aligned `img_align_celeba` stills, 39,632 images, identity-disjoint splits 1,379 / 282 / 339 train / val / test, test 6,567 images. Raw images and embeddings stay in gitignored `data/`; only metrics, IDs, hashes, plots and report are committed. Report: [eval/results/celeba-subset2000-v1/REPORT.md](eval/results/celeba-subset2000-v1/REPORT.md).
+<div align="center">
+<img src="docs/assets/readme/mission_control.png" alt="Actual Stage-1 mission control results" width="100%" />
+</div>
+
+> **Development benchmark, possibly optimistic.** Run `subset2000-v1`: 2,000 of 10,177 identities (seed 99), aligned `img_align_celeba` stills, 39,632 images, identity-disjoint splits **1,379 / 282 / 339** train / val / test, test **6,567 images** (339 test identities). Raw images and embeddings stay in gitignored `data/`; only metrics, IDs, hashes, plots and report are committed.
+
+**Run facts:** 12,000 held-out test pairs (6,000 genuine + 6,000 impostor) · open-set gallery 271 identities · 4,985 known probes · 638 unknown probes · frozen validation threshold **0.371719**, margin **0.1** · `split_hash` and pair hashes match the committed split files.
 
 | Verification gate (test, validation-fitted thresholds) | Result | Status |
 |---|---|---|
-| FNMR @ FMR=1e-3, quality-passing pairs (ROC) | **13.76%** [11.30%, 16.38%] (5,983 genuine / 5,980 impostor pairs) | **FAIL** (target ≤ 5%) |
-| FNMR @ FMR=1e-2 / 1e-4, quality-passing pairs | 9.29% / 18.02% | reported |
-| Frozen validation threshold 0.371719, margin 0.1 | test FMR 0.134% [0.050%, 0.234%] · test FNMR 13.00% [10.45%, 15.62%] | reported |
-| Open-set rank-1 (quality-passing probes) | **91.65%** (4,985 known probes, 271 gallery identities) · rank-5 94.80% | **PASS** (target ≥ 90%) |
-| Open-set unknown-probe FAR at frozen threshold | **26.96%** (172/638) — warning | flagged |
-| DIR@FAR=1e-3; 1:N decision outcomes (6,296 non-gallery test images) | 79.18%; match 66.03% (precision 99.09%), no_match 21.36%, uncertain 12.45%, insufficient_quality 0.16% | reported |
-| Detection failure / quality rejection | 19/39,632 (0.048%; test 0.061%); quality rejection 0.16% overall, 0.152% test | reported |
-| Stage-1 latency p95 (200 test faces, 2 ORT threads) | 24.05 ms (p50 21.19 ms) | **PASS** (≤ 80 ms) |
+| FNMR @ FMR=1e-3, quality-passing pairs (ROC) | **13.76%** [11.30%, 16.38%] (5,983 genuine / 5,980 impostor pairs) | 🔴 **FAIL** (target ≤ 5%) |
+| FNMR @ FMR=1e-2 / 1e-4, quality-passing pairs | 9.29% / 18.02% | 🟣 reported |
+| Frozen validation threshold 0.371719, margin 0.1 | test FMR 0.134% [0.050%, 0.234%] · test FNMR 13.00% [10.45%, 15.62%] | 🟣 reported |
+| Open-set rank-1 (quality-passing probes) | **91.65%** (4,985 known probes, 271 gallery identities) · rank-5 94.80% | 🟢 **PASS** (target ≥ 90%) |
+| Open-set unknown-probe FAR at frozen threshold | **26.96%** (172/638) — warning | 🟡 flagged |
+| DIR@FAR=1e-3; 1:N decision outcomes (6,296 non-gallery test images) | 79.18%; match 66.03% (precision 99.09%), no_match 21.36%, uncertain 12.45%, insufficient_quality 0.16% | 🟣 reported |
+| Detection failure / quality rejection | 19/39,632 (0.048%; test 0.061%); quality rejection 0.16% overall, 0.152% test | 🟣 reported |
 
-- **Robustness (synthetic degradations):** 8 slices measured; 7 flagged weak — gaussian_blur 28.45% FNMR (8.16% quality rejection), occlusion 29.08%, motion_blur 19.47% FNMR + 1.65% FMR, downscale_0.5 15.22%, brightness_contrast 14.80%, rotate_10 13.33%, perspective 12.60%; jpeg_q25 15.97% not flagged.
-- **Fairness (coarse CelebA attributes):** 40 attributes, 15 flagged groups (e.g. Blurry FNMR 20.54%, Arched_Eyebrows FMR 0.277%); indicative only.
-- **Sanity checks:** 7 passed, 0 failed, 1 skipped (LFW: official site unreachable, terms unclear). OpenCV preprocessing parity cosine 0.9999991; embedding determinism max diff 0.0; leakage 0; shuffled-label FNMR 0.996 / FMR 0.0035.
-- **Caveats:** SFace pretraining may overlap CelebA (numbers may be optimistic); celebrity aligned stills are not CCTV/hostel/drone footage; attribute labels are coarse; aligned subset makes detection easier than full scenes; no perfection claim. The fine-tune remedy script/notebook is ready but **BLOCKED_ON_USER** (owner approval + GPU).
+> **Read this before quoting numbers:** SFace pretraining may overlap CelebA, so results may be optimistic. Celebrity aligned stills are not CCTV, hostel or drone footage. This is a 2,000-identity subset, not the full benchmark. The baseline fails the primary accuracy gate and must not be deployed.
 
 ---
 
-## ◈ // MEASURED TELEMETRY
-
-**Benchmark machine:** AMD Ryzen 7 8840HS (16 logical cores), 30.63 GB RAM, Linux x86_64, Python 3.12.3, ONNX Runtime 1.32.0, 2 intra-op threads, 20 timed runs after warm-up. Source: [eval/results/bench/bench.json](eval/results/bench/bench.json).
+## 🧪 // VERIFICATION // REALITY CHECK
 
 <div align="center">
-<img src="docs/assets/readme/latency.png" alt="Measured latency on CPU" width="100%" />
+<img src="docs/assets/readme/verification_dashboard.png" alt="Verification dashboard with actual test operating points" width="100%" />
 </div>
+
+| Validation-fitted target | Threshold | All-pairs test FNMR / FMR | Quality-passing test FNMR / FMR |
+|---|---:|---|---|
+| FMR = 1e-2 | 0.303074 | 9.57% / 0.95% | 9.31% / 0.95% |
+| FMR = 1e-3 | 0.371719 | 13.25% / 0.13% | 13.00% / 0.134% |
+| FMR = 1e-4 | 0.416023 | 16.35% / 0.03% | 16.11% / 0.033% |
+
+<div align="center">
+<img src="docs/assets/readme/actual_roc.png" alt="Actual ROC curve from the Stage-1 test run" width="49%" />
+<img src="docs/assets/readme/actual_score_histogram.png" alt="Actual genuine vs impostor score histogram from the Stage-1 test run" width="49%" />
+</div>
+
+<p align="center"><sub>Raw evaluation plots regenerated from the actual test pairs. Fix applied in this deep scan: the SVG writer no longer emits duplicate <code>font-size</code> attributes, so browsers render these plots correctly.</sub></p>
+
+### ✅ Sanity checks // Section 5
+
+| Check | Result | Detail |
+|---|---|---|
+| Self-match | 🟢 PASS | min cosine ≥ 0.999 |
+| Pair / identity leakage | 🟢 PASS | 0 overlaps |
+| Split + pair determinism | 🟢 PASS | hashes identical |
+| Embedding determinism | 🟢 PASS | max abs diff 0.0 |
+| OpenCV preprocessing parity | 🟢 PASS | cosine 0.9999991 |
+| Shuffled-label negative control | 🟢 PASS | FNMR 0.996 / FMR 0.0035 |
+| LFW sanity benchmark | 🟡 SKIPPED | official site unreachable, terms unclear |
+
+---
+
+## 🎯 // DECISION FLOW // FOUR HONEST OUTCOMES
+
+<div align="center">
+<img src="docs/assets/readme/decision_flow.png" alt="Actual 1:N decision flow and reason codes" width="100%" />
+</div>
+
+| Decision outcome (6,296 non-gallery test queries) | Count | Share | Mean what |
+|---|---:|---:|---|
+| 🟢 MATCH | 4,157 | 66.03% | clears calibrated threshold + margin; precision 99.09% (4,119 correct, 8 false) |
+| 🩷 NO MATCH | 1,345 | 21.36% | below threshold; 778 false non-matches among genuine pairs |
+| 🟡 UNCERTAIN | 784 | 12.45% | top candidates too close; system refuses to guess |
+| 🟣 INSUFFICIENT QUALITY | 10 | 0.16% | rejected before matching |
+
+**Unknown probes through the 1:N policy:** 1,305 unknown queries → 25 matched (**1.92%**), 299 uncertain (22.91%), 977 no-match (74.87%), 4 insufficient (0.31%). The verification-threshold unknown-probe FAR of **26.96%** (172/638) is still a warning: review the threshold and margin before any candidate-search use.
+
+---
+
+## 🌪️ // ROBUSTNESS // 8 SYNTHETIC STRESS SLICES
+
+<div align="center">
+<img src="docs/assets/readme/robustness_heatmap.png" alt="Synthetic robustness slices for Stage-1 face evaluation" width="100%" />
+</div>
+
+| Slice (synthetic degradation, test images) | FNMR @ frozen threshold | FMR | Quality rejection | Detection failure | Flag |
+|---|---:|---:|---:|---:|---|
+| gaussian_blur | 28.45% | 0.20% | 8.16% | 0.14% | 🟡 weak |
+| occlusion | **29.08%** | 0.18% | 2.54% | 1.14% | 🟡 weak |
+| motion_blur | 19.47% | **1.65%** | 1.63% | 0.32% | 🟡 weak |
+| jpeg_q25 | 15.97% | 0.13% | 0.18% | 0.11% | 🟢 not flagged |
+| downscale_0.5 | 15.22% | 0.22% | 0.78% | 0.08% | 🟡 weak |
+| brightness_contrast | 14.80% | 0.17% | 0.40% | 0.29% | 🟡 weak |
+| rotate_10 | 13.33% | 0.15% | 0.26% | 0.11% | 🟡 weak |
+| perspective | 12.60% | 0.18% | 0.24% | 0.08% | 🟡 weak |
+
+> **Theory drop:** Gaussian blur removes the high-frequency detail around eyes and jaw that the embedding relies on. The quality gate rejects 8.16% of blurred images, but 28.45% of the remaining genuine pairs still fail — rejection alone does not save accuracy. Occlusion is the hardest slice at 29.08% FNMR. Full slice tables: [robustness.json](eval/results/celeba-subset2000-v1/robustness.json) and REPORT.md section 6.1.
+
+---
+
+## 🧬 // FAIRNESS // COARSE ATTRIBUTE SLICES
+
+<div align="center">
+<img src="docs/assets/readme/fairness_slices.png" alt="Coarse fairness slices across CelebA attributes" width="100%" />
+</div>
+
+| Flagged group (top ratios) | Metric | Group rate | Overall rate | Ratio | Pair count |
+|---|---|---:|---:|---:|---:|
+| Blurry · positive | FMR | 0.43% | 0.134% | ×3.22 | 464 |
+| Wearing_Necklace · positive | FMR | 0.32% | 0.134% | ×2.43 | 616 |
+| Rosy_Cheeks · positive | FMR | 0.31% | 0.134% | ×2.32 | 322 |
+| Wearing_Earrings · positive | FMR | 0.29% | 0.134% | ×2.13 | 1,051 |
+| Arched_Eyebrows · positive | FMR | 0.28% | 0.134% | ×2.07 | 1,445 |
+| Straight_Hair · positive | FMR | 0.27% | 0.134% | ×2.00 | 1,119 |
+| Wearing_Hat · positive | FNMR | 25.69% | 13.00% | ×1.98 | 327 |
+| Bushy_Eyebrows · positive | FMR | 0.25% | 0.134% | ×1.87 | 801 |
+| Pale_Skin · positive | FNMR | 23.30% | 13.00% | ×1.79 | 279 |
+| Blond_Hair · positive | FMR | 0.24% | 0.134% | ×1.78 | 840 |
+
+> **Caveat:** 40 coarse CelebA attributes measured, **15 flagged groups** at >1.5× the overall FNMR or FMR. Labels are coarse CelebA annotations, not a demographic fairness claim. Real consent-based demographic validation is still required.
+
+---
+
+## ⚡ // EFFICIENCY // CPU-FIRST GAUGES
+
+<div align="center">
+<img src="docs/assets/readme/efficiency_gauges.png" alt="CPU efficiency gauges against target budgets" width="100%" />
+</div>
+
+**Benchmark machine:** AMD Ryzen 7 8840HS (16 logical cores), 30.63 GB RAM, Linux x86_64, Python 3.12.3, ONNX Runtime 1.32.0, 2 intra-op threads, 20 timed runs after warm-up. Source: [eval/results/bench/bench.json](eval/results/bench/bench.json).
 
 ### Latency vs gate
 
@@ -117,19 +238,16 @@ A separate anomaly layer watches sequences across sources, flags conflicts for *
 |---|---:|---:|---|---|
 | YuNet detect (320×240 input, 640×640 model input) | 9.936 ms | 13.439 ms | — | stage metric |
 | SFace embed (112×112 crop) | 11.866 ms | 15.443 ms | — | stage metric |
-| Detect → decision (benchmark stage sum) | — | **28.882 ms** | ≤ 80 ms per face | **PASS** on target CPU |
-| Detect → decision (Stage-1 probe, 200 faces) | 21.185 ms | **24.052 ms** | ≤ 80 ms per face | **PASS** on target CPU |
+| Detect → decision (benchmark stage sum) | — | **28.882 ms** | ≤ 80 ms per face | 🟢 **PASS** on target CPU |
+| Detect → decision (Stage-1 probe, 200 faces) | 21.185 ms | **24.052 ms** | ≤ 80 ms per face | 🟢 **PASS** on target CPU |
 | Matching @ 1,000 templates | 0.007 ms | 0.008 ms | — | scale check |
-| Matching @ 10,000 templates | 0.018 ms | 0.020 ms | ≤ 5 ms | **PASS** |
-| Model footprint (FP32) | 38.93 MB | — | ≤ 40 MB | **PASS** |
-| Process RSS (benchmark / Stage-1 probe) | 278.75 / 283.91 MB | — | < 800 MB budget | **PASS** |
+| Matching @ 10,000 templates | 0.018 ms | 0.020 ms | ≤ 5 ms | 🟢 **PASS** |
+| Model footprint (FP32) | 38.93 MB | — | ≤ 40 MB | 🟢 **PASS** |
+| Process RSS (benchmark / Stage-1 probe) | 278.75 / 283.91 MB | — | < 800 MB budget | 🟢 **PASS** |
 
 <div align="center">
-<img src="docs/assets/readme/matching_scale.png" alt="Gallery matching latency at 1k and 10k templates" width="100%" />
-</div>
-
-<div align="center">
-<img src="docs/assets/readme/throughput.png" alt="Throughput capacity and resource budget" width="100%" />
+<img src="docs/assets/readme/matching_scale.png" alt="Gallery matching latency at 1k and 10k templates" width="49%" />
+<img src="docs/assets/readme/throughput.png" alt="Throughput capacity and resource budget" width="49%" />
 </div>
 
 | Throughput estimate | Value | Note |
@@ -139,48 +257,39 @@ A separate anomaly layer watches sequences across sources, flags conflicts for *
 | Estimated capacity (Stage-1 probe) | 46.10 faces/s | Single-process estimate; clean extraction 45.97 images/s with 10 workers |
 | Estimated headroom | +44% (benchmark) / +92% (Stage-1) | Estimates only; sustained live-stream CPU was **not measured** |
 
-**Cloud CPU verification (Colab).** A clean clone was installed and verified on a free Colab CPU runtime (2 vCPU Intel Xeon @ 2.20 GHz, 12.67 GB RAM, Python 3.13.18) on 2026-12-19: lint, format, mypy, docs check, tests (122 at that run; 135 now), both stub demos, the synthetic anomaly scenario (5/5 recall) and the synthetic harness all passed. Efficiency on that 2-vCPU runtime: matching @ 10k p95 **0.637 ms** (PASS) and RSS **231.86 MB** (PASS), but detect → decision p95 **89.33 ms** and estimated capacity **11.19 faces/s** do **not** meet the 80 ms and 24 faces/s targets. Reproduce with [notebooks/idem_colab_eval.ipynb](notebooks/idem_colab_eval.ipynb); recorded output: [eval/results/colab/bench.json](eval/results/colab/bench.json).
+<details>
+<summary><b>📈 Raw stage latency and DET plots (actual run)</b></summary>
+<br />
+<div align="center">
+<img src="docs/assets/readme/actual_latency_bars.png" alt="Actual Stage-1 latency bars" width="49%" />
+<img src="docs/assets/readme/actual_det.png" alt="Actual Stage-1 DET curve" width="49%" />
+</div>
+</details>
 
-**Comparison of model candidates**
+**Cloud CPU verification (Colab).** A clean clone was installed and verified on a free Colab CPU runtime (2 vCPU Intel Xeon @ 2.20 GHz, 12.67 GB RAM, Python 3.13.18) on 2026-12-19: lint, format, mypy, docs check, tests (122 at that run; 138 now), both stub demos, the synthetic anomaly scenario (5/5 recall) and the synthetic harness all passed. Efficiency on that 2-vCPU runtime: matching @ 10k p95 **0.637 ms** (PASS) and RSS **231.86 MB** (PASS), but detect → decision p95 **89.33 ms** and estimated capacity **11.19 faces/s** do **not** meet the 80 ms and 24 faces/s targets. Reproduce with [notebooks/idem_colab_eval.ipynb](notebooks/idem_colab_eval.ipynb); recorded output: [eval/results/colab/bench.json](eval/results/colab/bench.json).
+
+---
+
+## 🧠 // MODEL PICK & COMPARISON MATRIX
+
+<div align="center">
+<img src="docs/assets/readme/comparison_matrix.png" alt="Model and data comparison matrix" width="100%" />
+</div>
 
 | Slot | Selected baseline | Version | Footprint | License | Challenger status |
 |---|---|---|---:|---|---|
 | Detector | YuNet 2023mar (OpenCV Zoo) | `yunet-2023mar@8f2383e4` | 0.233 MB | Apache-2.0 (upstream MIT) | SCRFD-500M not evaluated |
 | Embedder | SFace 2021dec (OpenCV Zoo) | `sface-2021dec@0ba9fbfa` | 38.696 MB | Apache-2.0 | MobileFaceNet / ArcFace fine-tune script + notebook ready; **BLOCKED_ON_USER** (approval + GPU) |
 
-Hashes and source URLs are pinned in [models/MODELS.lock](models/MODELS.lock). Weights are fetched by `scripts/fetch_models.py` and are not committed. Model cards: [docs/MODEL_CARD.md](docs/MODEL_CARD.md).
+Hashes and source URLs are pinned in [models/MODELS.lock](models/MODELS.lock) and verified locally (`fetch_models.py --verify` passed for both weights). Weights are fetched by `scripts/fetch_models.py` and are not committed. Model cards: [docs/MODEL_CARD.md](docs/MODEL_CARD.md).
+
+> **Theory drop // why not just add more thresholds?** The threshold sets the FMR/FNMR trade-off, but it cannot create separation between genuine and impostor score distributions. The test histogram shows overlap around the frozen threshold (0.372); the real remedy is a stronger embedding (fine-tune), better detector/alignment, or per-profile calibration — not a magic cutoff.
+
+**Next measured attempt:** GPU fine-tune MobileFaceNet + ArcFace on the frozen split (Colab/Kaggle T4), log every attempt, and re-evaluate on the same held-out test set. Until then, no challenger is shown as a result.
 
 ---
 
-## ◈ // GATE SCOREBOARD
-
-<div align="center">
-<img src="docs/assets/readme/gates.png" alt="Idem gate scoreboard" width="100%" />
-</div>
-
-| Gate | Target | Measured / status detail | Status |
-|---|---|---|---|
-| Verification FNMR @ FMR=1e-3 | ≤ 5% on held-out quality-passing test pairs | **13.76%** [11.30%, 16.38%] on the CelebA 2,000-identity subset; FNMR@1e-2 9.29%, @1e-4 18.02%; frozen threshold 0.371719 gives test FMR 0.134%, FNMR 13.00% | **FAIL** |
-| Open-set rank-1 | ≥ 90% on quality-passing probes | **91.65%** (4,985 known probes); rank-5 94.80%; unknown-probe FAR at frozen threshold **26.96%** (warning) | **PASS** (unknown FAR flagged) |
-| Latency p95 (detect → decision) | ≤ 80 ms per face | 24.05 ms Stage-1 probe · 28.88 ms benchmark · 89.33 ms on 2-vCPU Colab | **PASS** on target CPU |
-| Matching @ 10k gallery | ≤ 5 ms | p50 0.018 ms · p95 0.020 ms | **PASS** |
-| Model footprint (FP32) | ≤ 40 MB | 38.929 MB | **PASS** |
-| Throughput 6 sources × 4 fps | 24 faces/s required; sustained CPU < 70%; RAM < 800 MB | 46.10 faces/s Stage-1 estimate · 34.62 benchmark estimate · RSS 283.91 MB probe · sustained live CPU not measured | **PASS estimate / sustained NOT MEASURED** |
-| Detection failure / quality rejection | Report both | 0.048% detection failure (19/39,632; test 0.061%) · 0.16% quality rejection overall (0.152% test) | **REPORTED** |
-| Robustness slices | Per-slice report, none omitted | 8 synthetic slices; 7 flagged weak (gaussian_blur 28.45%, occlusion 29.08%, motion_blur 19.47%, downscale_0.5 15.22%, brightness_contrast 14.80%, rotate_10 13.33%, perspective 12.60%) | **REPORTED / weak** |
-| Fairness slices | Per-attribute report; >1.5x flagged | 40 attributes; 15 flagged groups (coarse labels) | **REPORTED** (indicative) |
-| Sanity checks (Section 5) | All applicable pass | 7 pass · 0 fail · 1 skipped (LFW) | **PASS** (1 skipped) |
-| Calibration procedure | Fit on validation only; test touched once | Thresholds fit on val pairs only; frozen threshold 0.371719; margin 0.1 | **PASS** |
-| Security and privacy | Tamper and role tests pass | 135 tests pass · audit chain verifies | **PASS** |
-| Anomaly layer (synthetic) | Recall ≥ 0.90 · false alerts ≤ 0.05 | 1.00 / 0.00 | **PASS** (synthetic) |
-| INT8 quantisation | ≤ 15 MB · FNMR drop ≤ 1 pt | Not produced | **NOT STARTED** |
-| Stability 30-minute soak | RSS growth ≤ 10% | Not run | **NOT MEASURED** |
-
-Stage-1 numbers cover a 2,000-identity CelebA aligned subset only (`docs/DATASET_TERMS.md` records the non-commercial research terms). The full 10,177-identity run, unaligned originals, LFW sanity benchmark (skipped; terms unclear), consented-set evaluation and GPU fine-tune are open owner decisions. The baseline fails the primary gate and must not be deployed.
-
----
-
-## ◈ // ANOMALY LAYER
+## 🔐 // ANOMALY LAYER & PRIVACY
 
 <div align="center">
 <img src="docs/assets/readme/anomaly.png" alt="Anomaly scenario results" width="100%" />
@@ -194,26 +303,31 @@ Stage-1 numbers cover a 2,000-identity CelebA aligned subset only (`docs/DATASET
 | **AN-04** | Source inconsistency: clock skew or heartbeat gap | 1 injected · detected |
 | **AN-05** | Duplicate or conflicting observation record | 1 injected · detected |
 
-| Scenario metric | Value |
-|---|---:|
-| Injected anomalies (`synthetic-multi-source-v1`, seed 0) | 5 |
-| Predicted anomalies | 5 |
-| Matched anomalies | **5 / 5** |
-| Recall | **1.00** |
-| False alerts on benign events | **0** |
-| False-alert rate | **0.00** |
+**Synthetic scenario (`synthetic-multi-source-v1`, seed 0):** 5 injected anomalies · 5 predicted · **5/5 matched** · recall **1.00** · false alerts **0** · false-alert rate **0.00**. Source: [eval/results/scenarios/metrics.json](eval/results/scenarios/metrics.json). This checks rule implementation and review routing, not real-world anomaly prevalence. Anomalies are review signals, never proof of wrongdoing.
 
-Source: [eval/results/scenarios/metrics.json](eval/results/scenarios/metrics.json) and [eval/results/scenarios/scenario.json](eval/results/scenarios/scenario.json). This synthetic scenario checks rule implementation and review routing, not real-world anomaly prevalence. Anomalies are review signals, never proof of wrongdoing.
+| Control | Implementation |
+|---|---|
+| Template encryption | Fernet-encrypted 128-d templates in SQLite WAL; key read from `IDEM_TEMPLATE_KEY` environment variable |
+| Audit integrity | SHA256 hash-chained audit log; `verify_audit_chain()` detects edits, and tamper tests cover it |
+| API roles | Bearer tokens for source, reviewer and admin roles; missing or wrong role returns 401/403; tokens come from environment only |
+| Data minimisation | No raw frames stored by default; retention purge supported; enrollment is consent-gated |
+| Repo hygiene | `.gitignore` blocks face media, databases, `.onnx` weights and `.env`; no secrets or face data committed |
+| Human review | Anomaly queue with review notes; no automated consequence from a face match alone |
+| Drone scope | Recorded, authorised footage only; no pursuit, interception or enforcement |
+
+Details: [docs/SECURITY.md](docs/SECURITY.md) · [docs/PRIVACY_AND_RETENTION.md](docs/PRIVACY_AND_RETENTION.md) · [docs/API.md](docs/API.md).
+
+**Deep-scan hardening in this pass:** expired tracks now emit before eviction; per-source duplicate/drop counters drive health; SHA1 uses `usedforsecurity=False`; model download enforces HTTPS; SQL uses fixed clauses with bound params; SVG plots emit valid XML without duplicate attributes; bandit reports **0 High / 0 Medium**; pip-audit reports **no known vulnerabilities**; **138 tests pass** (ruff, format, mypy and docs check pass).
 
 ---
 
-## ◈ // EVALUATION HARNESS
+## 🧪 // EVALUATION HARNESS // NOT EVIDENCE
 
 <div align="center">
 <img src="docs/assets/readme/synthetic_harness.png" alt="Synthetic evaluation harness results — not evidence" width="100%" />
 </div>
 
-> **NOT EVIDENCE.** The synthetic harness uses random synthetic embeddings to exercise splits, calibration, confidence intervals and metric code paths. It is not a face-model result and supports no accuracy claim.
+> 🚫 **NOT EVIDENCE.** The synthetic harness uses random synthetic embeddings to exercise splits, calibration, confidence intervals and metric code paths. It is not a face-model result and supports no accuracy claim. FMR/FNMR of 0.0 here carry no accuracy meaning.
 
 | Harness check | Value |
 |---|---:|
@@ -227,21 +341,21 @@ Source: [eval/results/scenarios/metrics.json](eval/results/scenarios/metrics.jso
 | Validation identity split | train 86 · val 19 · test 15 |
 | Evidence label | **not evidence** |
 
-Source: [eval/results/synthetic-harness/metrics.json](eval/results/synthetic-harness/metrics.json) and [eval/results/synthetic-harness/calibration.json](eval/results/synthetic-harness/calibration.json). The synthetic harness remains **not evidence**; measured Stage-1 real-face results are reported above.
+Source: [eval/results/synthetic-harness/metrics.json](eval/results/synthetic-harness/metrics.json) and [eval/results/synthetic-harness/calibration.json](eval/results/synthetic-harness/calibration.json).
 
 ---
 
-## ◈ // DASHBOARD
+## 🖥️ // DASHBOARD SCREENSHOT
 
 <div align="center">
-<img src="docs/assets/readme/dashboard.png" alt="Idem Streamlit review dashboard" width="100%" />
+<img src="docs/assets/readme/dashboard.png" alt="Idem Streamlit review dashboard screenshot" width="100%" />
 </div>
 
-Streamlit review dashboard running on a **stub demo database** with 7 simulated sources (6 cameras + 1 recorded drone). Because no calibration file is loaded, every decision is `uncertain` with reason `uncalibrated`; stub runs are labelled **not evidence**. The audit chain reports `OK`. Run it with `make dashboard`.
+Actual local screenshot of the Streamlit review dashboard running on a **stub demo database** with 7 simulated sources (6 cameras + 1 recorded drone). Because no calibration file is loaded, every decision is `uncertain` with reason `uncalibrated`; stub runs are labelled **not evidence**. The audit chain reports `OK`. Run it with `make dashboard`.
 
 ---
 
-## ◈ // QUICKSTART
+## 🚀 // QUICKSTART
 
 ```bash
 # Python 3.11+; default runtime is ONNX Runtime CPU-first
@@ -262,7 +376,6 @@ python -m idem.pipeline.cli demo --source <clip_or_image_folder> --backend onnx 
   --gallery <folder_with_one_subfolder_per_identity> --consent \
   --calibration <path_to_calibration.json> --profile camera
 ```
-
 
 Stage-1 evaluation (needs licensed data under gitignored `data/`; see [docs/DATASET_TERMS.md](docs/DATASET_TERMS.md) and [eval/README.md](eval/README.md)):
 
@@ -291,34 +404,42 @@ make check-docs   # verify doc IDs, links, paths and schema sync
 
 ---
 
-## ◈ // SECURITY & PRIVACY
+## 🧭 // FULL GATE SCOREBOARD
 
-| Control | Implementation |
-|---|---|
-| Template encryption | Fernet-encrypted 128-d templates in SQLite WAL; key read from `IDEM_TEMPLATE_KEY` environment variable |
-| Audit integrity | SHA256 hash-chained audit log; `verify_audit_chain()` detects edits, and tamper tests cover it |
-| API roles | Bearer tokens for source, reviewer and admin roles; missing or wrong role returns 401/403; tokens come from environment only |
-| Data minimisation | No raw frames stored by default; retention purge supported; enrollment is consent-gated |
-| Repo hygiene | `.gitignore` blocks face media, databases, `.onnx` weights and `.env`; no secrets or face data committed |
-| Human review | Anomaly queue with review notes; no automated consequence from a face match alone |
-| Drone scope | Recorded, authorised footage only; no pursuit, interception or enforcement |
+| Gate | Target | Measured / status detail | Verdict |
+|---|---|---|---|
+| Verification FNMR @ FMR=1e-3 | ≤ 5% on held-out quality-passing test pairs | **13.76%** [11.30%, 16.38%] on the CelebA 2,000-identity subset; FNMR@1e-2 9.29%, @1e-4 18.02%; frozen threshold 0.371719 gives test FMR 0.134%, FNMR 13.00% | 🔴 **FAIL** |
+| Open-set rank-1 | ≥ 90% on quality-passing probes | **91.65%** (4,985 known probes); rank-5 94.80%; unknown-probe FAR at frozen threshold **26.96%** (warning) | 🟢 **PASS** (unknown FAR flagged) |
+| Latency p95 (detect → decision) | ≤ 80 ms per face | 24.05 ms Stage-1 probe · 28.88 ms benchmark · 89.33 ms on 2-vCPU Colab | 🟢 **PASS** on target CPU |
+| Matching @ 10k gallery | ≤ 5 ms | p50 0.018 ms · p95 0.020 ms | 🟢 **PASS** |
+| Model footprint (FP32) | ≤ 40 MB | 38.929 MB | 🟢 **PASS** |
+| Throughput 6 sources × 4 fps | 24 faces/s required; sustained CPU < 70%; RAM < 800 MB | 46.10 faces/s Stage-1 estimate · 34.62 benchmark estimate · RSS 283.91 MB probe · sustained live CPU not measured | 🟢 **PASS estimate** / sustained **NOT MEASURED** |
+| Detection failure / quality rejection | Report both | 0.048% detection failure (19/39,632; test 0.061%) · 0.16% quality rejection overall (0.152% test) | 🟣 **REPORTED** |
+| Robustness slices | Per-slice report, none omitted | 8 synthetic slices; 7 flagged weak (gaussian_blur 28.45%, occlusion 29.08%, motion_blur 19.47%, downscale_0.5 15.22%, brightness_contrast 14.80%, rotate_10 13.33%, perspective 12.60%) | 🟡 **REPORTED / weak** |
+| Fairness slices | Per-attribute report; >1.5x flagged | 40 attributes; 15 flagged groups (coarse labels) | 🟡 **REPORTED** (indicative) |
+| Sanity checks (Section 5) | All applicable pass | 7 pass · 0 fail · 1 skipped (LFW) | 🟢 **PASS** (1 skipped) |
+| Calibration procedure | Fit on validation only; test touched once | Thresholds fit on val pairs only; frozen threshold 0.371719; margin 0.1 | 🟢 **PASS** |
+| Security and privacy | Tamper and role tests pass | 138 tests pass · audit chain verifies · bandit 0 medium/high · pip-audit 0 known vulns | 🟢 **PASS** |
+| Anomaly layer (synthetic) | Recall ≥ 0.90 · false alerts ≤ 0.05 | 1.00 / 0.00 | 🟢 **PASS** (synthetic) |
+| INT8 quantisation | ≤ 15 MB · FNMR drop ≤ 1 pt | Not produced | ⚪ **NOT STARTED** |
+| Stability 30-minute soak | RSS growth ≤ 10% | Not run | ⚪ **NOT MEASURED** |
 
-Details: [docs/SECURITY.md](docs/SECURITY.md) · [docs/PRIVACY_AND_RETENTION.md](docs/PRIVACY_AND_RETENTION.md) · [docs/API.md](docs/API.md).
+Stage-1 numbers cover a 2,000-identity CelebA aligned subset only ([docs/DATASET_TERMS.md](docs/DATASET_TERMS.md) records the non-commercial research terms). The full 10,177-identity run, unaligned originals, LFW sanity benchmark (skipped; terms unclear), consented-set evaluation and GPU fine-tune are open owner decisions. The baseline fails the primary gate and must not be deployed.
 
 ---
 
-## ◈ // REPO MAP
+## 🗺️ // REPO MAP
 
 ```text
 docs/                       Design docs 00–14, decisions, model cards, progress, final report
-docs/assets/readme/         README visuals: hero, architecture, charts, dashboard screenshot
+docs/assets/readme/         README visuals: futuristic hero, dashboards, charts, artwork, dashboard screenshot
 notebooks/                  idem_colab_eval.ipynb (clean-clone Colab CPU checks) · idem_finetune_colab.ipynb (resumable GPU fine-tune; BLOCKED_ON_USER)
 configs/                    default.yaml, sources.yaml, zones.yaml, model_versions.yaml
 models/MODELS.lock          Pinned model URLs, SHA256 hashes and licenses (weights ignored)
 schemas/observation.schema.json
 scripts/                    fetch_models.py, check_docs.py, make_splits.py, run_eval.py, run_face_eval.py,
                             ingest_consented.py, delete_consented.py, finetune_mobilefacenet.py (blocked),
-                            run_scenarios.py, bench.py, make_readme_assets.py
+                            run_scenarios.py, bench.py, make_readme_assets.py, make_readme_visuals.py
 src/idem/
   common/                   Config, errors, time, logging, observation model, decision policy
   ingestion/                File/folder, video, recorded-drone, synthetic adapters
@@ -345,12 +466,12 @@ Key references: [docs/00_project_charter.md](docs/00_project_charter.md) · [doc
 
 ---
 
-## ◈ // ROADMAP
+## 🛣️ // ROADMAP
 
 | Area | Status | Next gate |
 |---|---|---|
 | CPU pipeline (S1–S6) | Done | Keep green in CI |
-| Unit, contract, property, failure, security tests | Done — 135 passing | Add tests with new behaviour |
+| Unit, contract, property, failure, security tests | Done — 138 passing | Add tests with new behaviour |
 | Local benchmark and synthetic scenario | Done and recorded | Re-run on hardware changes |
 | Real-face Stage-1 evaluation (CelebA subset) | **Done — primary FNMR gate missed** (13.76% vs ≤ 5%); open-set rank-1 91.65% PASS | Review [REPORT.md](eval/results/celeba-subset2000-v1/REPORT.md); full set / unaligned originals not run |
 | Fine-tune remedy (MobileFaceNet + ArcFace) | Script and notebook ready; **BLOCKED_ON_USER** (approval + GPU) | Approve GPU run on Colab/Kaggle T4; log attempt and re-evaluate on frozen split |
@@ -365,7 +486,7 @@ Key references: [docs/00_project_charter.md](docs/00_project_charter.md) · [doc
 
 ---
 
-## ◈ // TEAM & LICENSE
+## 👥 // TEAM & LICENSE
 
 **Team members:** Arghya Bose · Akash Das · Aum Kumar Modi · Atul Tejaswi · Arindam Tripathi
 

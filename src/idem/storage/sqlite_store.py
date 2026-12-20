@@ -308,9 +308,8 @@ class SqliteStore:
             clauses.append("created_at >= ?")
             params.append(since)
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
-        rows = self._conn.execute(
-            f"SELECT record_json FROM decisions {where} ORDER BY created_at ASC", params
-        ).fetchall()
+        query = f"SELECT record_json FROM decisions {where} ORDER BY created_at ASC"  # nosec B608 - fixed clauses, bound params
+        rows = self._conn.execute(query, params).fetchall()
         return [json.loads(row["record_json"]) for row in rows]
 
     # ---------------------------------------------------------------- anomalies

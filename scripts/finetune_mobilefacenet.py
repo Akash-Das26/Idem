@@ -492,7 +492,9 @@ def train(args: argparse.Namespace) -> int:
     last_path = checkpoint_dir / "last.pt"
     best_path = checkpoint_dir / "best.pt"
     if args.resume and last_path.exists():
-        state = torch.load(last_path, map_location=device, weights_only=False)
+        state = torch.load(  # nosec B614 - checkpoint written by this script
+            last_path, map_location=device, weights_only=False
+        )
         model.load_state_dict(state["model"])
         head.load_state_dict(state["head"])
         optimizer.load_state_dict(state["optimizer"])
@@ -608,7 +610,7 @@ def train(args: argparse.Namespace) -> int:
             break
 
     # Export the best model (fallback to last) as ONNX and embeddings.
-    export_state = torch.load(
+    export_state = torch.load(  # nosec B614 - checkpoint written by this script
         best_path if best_path.exists() else last_path,
         map_location=device,
         weights_only=False,

@@ -17,6 +17,7 @@ import sys
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCK_PATH = ROOT / "models" / "MODELS.lock"
@@ -56,9 +57,12 @@ def sha256_file(path: Path) -> str:
 
 
 def download(url: str, dest: Path) -> None:
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or not parsed.netloc:
+        raise ValueError(f"model URL must use https: {url}")
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_suffix(dest.suffix + ".part")
-    with urllib.request.urlopen(url, timeout=120) as response, tmp.open("wb") as out:
+    with urllib.request.urlopen(url, timeout=120) as response, tmp.open("wb") as out:  # nosec B310 - scheme checked to https
         while True:
             chunk = response.read(1 << 20)
             if not chunk:

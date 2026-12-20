@@ -376,6 +376,8 @@ class SingleStreamPipeline:
         last_hash: str | None = None
         skip_toggle = False
         frame_counter = 0
+        source_duplicates = 0
+        source_dropped = 0
         pending_effective: dict[str, datetime] = {}
         frame_hash_by_track: dict[str, str] = {}
 
@@ -432,9 +434,11 @@ class SingleStreamPipeline:
                         skip_toggle = False
                 if skip_toggle and frame_counter % 2 == 0:
                     result.frames_dropped_backpressure += 1
+                    source_dropped += 1
                     continue
                 if frame.frame_hash == last_hash:
                     result.frames_skipped_duplicate += 1
+                    source_duplicates += 1
                     continue
                 last_hash = frame.frame_hash
                 result.frames_processed += 1
@@ -480,6 +484,8 @@ class SingleStreamPipeline:
                 associations = self.tracker.update(
                     source_id, frame.index, [item[0] for item in eligible]
                 )
+                for ended_track in self.tracker.pop_ended():
+                    emit(ended_track, ended=True)
                 for track, det_index in associations:
                     det, q, obs = eligible[det_index]
                     try:
@@ -500,8 +506,8 @@ class SingleStreamPipeline:
                 source_id=source_id,
                 ok=False,
                 frames_emitted=health.frames_emitted,
-                dropped_frames=result.frames_dropped_backpressure,
-                duplicates_skipped=result.frames_skipped_duplicate,
+                dropped_frames=source_dropped,
+                duplicates_skipped=source_duplicates,
                 decode_errors=health.decode_errors,
                 message=f"source error: {type(exc).__name__}: {exc}",
             )
@@ -514,8 +520,8 @@ class SingleStreamPipeline:
             source_id=source_id,
             ok=health.ok,
             frames_emitted=health.frames_emitted,
-            dropped_frames=result.frames_dropped_backpressure,
-            duplicates_skipped=result.frames_skipped_duplicate,
+            dropped_frames=source_dropped,
+            duplicates_skipped=source_duplicates,
             decode_errors=health.decode_errors,
             message=health.message,
         )
@@ -523,7 +529,8 @@ class SingleStreamPipeline:
     def _persist_tracks(
         self, result: PipelineResult, observed_tracks: dict[str, dict[str, Any]]
     ) -> None:
-        assert self.store is not None
+        if self.store is None:
+            raise RuntimeError("store is required to persist tracks")
         for pd in result.decisions:
             self.store.insert_decision(pd.to_record())
         for anomaly in result.anomalies:

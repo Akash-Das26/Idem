@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
@@ -13,8 +14,23 @@ from idem.detection_quality.base import QualityProfile
 from idem.evaluation.degradations import EVAL_DEGRADATIONS, perspective
 from idem.evaluation.face_runner import load_attributes, load_identity_map, process_image
 from idem.evaluation.metrics import dir_at_far
-from idem.evaluation.report_writer import percentile_stats
+from idem.evaluation.report_writer import percentile_stats, score_histogram_svg, svg_xy_plot
 from idem.evaluation.splits import make_splits, split_hash
+
+
+def test_svg_plots_are_valid_xml() -> None:
+    plot = svg_xy_plot(
+        "ROC & test",
+        "FMR",
+        "1 - FNMR",
+        [{"name": "quality-passing", "points": [(0.0, 0.0), (1.0, 1.0)]}],
+    )
+    root = ET.fromstring(plot)
+    assert root.tag.endswith("svg")
+    texts = [el for el in root.iter() if el.tag.endswith("text")]
+    assert any(el.text == "ROC & test" and el.attrib.get("font-size") == "15" for el in texts)
+    histogram = score_histogram_svg([0.1, 0.2], [0.8, 0.9], 0.5)
+    ET.fromstring(histogram)
 
 
 def test_dir_at_far_requires_correct_top1() -> None:

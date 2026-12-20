@@ -26,7 +26,7 @@ def frame_hash(image: np.ndarray, size: int = 32) -> str:
     img = as_bgr(image)
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     small = cv2.resize(gray, (int(size), int(size)), interpolation=cv2.INTER_AREA)
-    return hashlib.sha1(small.tobytes()).hexdigest()
+    return hashlib.sha1(small.tobytes(), usedforsecurity=False).hexdigest()
 
 
 def append_health(

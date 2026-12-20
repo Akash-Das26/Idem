@@ -88,9 +88,17 @@ def test_duplicate_frames_skipped():
         def health(self) -> SourceHealth:
             return SourceHealth(source_id=self.source_id, ok=True, frames_emitted=3)
 
-    result = build_pipeline(backend="stub").run([SourceSpec(DuplicateAdapter(), zone="z")])
-    assert result.frames_processed == 1
+    result = build_pipeline(backend="stub").run(
+        [
+            SourceSpec(DuplicateAdapter(), zone="z"),
+            SourceSpec(SyntheticAdapter(source_id="cam-other", n_frames=2), zone="z2"),
+        ]
+    )
+    assert result.frames_processed == 3
     assert result.frames_skipped_duplicate == 2
+    health = {h.source_id: h for h in result.health}
+    assert health["dup-01"].duplicates_skipped == 2
+    assert health["cam-other"].duplicates_skipped == 0
 
 
 def test_clock_offset_and_out_of_order_timestamps():

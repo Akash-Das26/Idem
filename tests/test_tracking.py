@@ -51,3 +51,21 @@ def test_quality_weighted_aggregation():
     assert np.isclose(np.linalg.norm(agg), 1.0, atol=1e-5)
     assert agg[1] > agg[0]
     assert track.observation_ids() == ["obs-1", "obs-2"]
+
+
+def test_tracker_retains_expired_tracks_for_ended_emission() -> None:
+    tracker = IouTracker(iou_min=0.3, max_age_frames=2)
+    first = tracker.update("cam-01", 0, [det(10)])[0][0]
+    tracker.update("cam-01", 5, [det(200)])
+    ended = tracker.pop_ended()
+    assert [t.track_id for t in ended] == [first.track_id]
+    assert tracker.pop_ended() == []
+
+
+def test_tracker_flush_includes_pending_ended_tracks() -> None:
+    tracker = IouTracker(iou_min=0.3, max_age_frames=2)
+    tracker.update("cam-01", 0, [det(10)])
+    tracker.update("cam-01", 5, [det(200)])
+    flushed = tracker.flush_all()
+    assert len(flushed) == 2
+    assert tracker.flush_all() == []

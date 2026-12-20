@@ -64,6 +64,7 @@ class IouTracker:
         self.best_n = int(best_n)
         self.emit_every_k = int(emit_every_k)
         self._tracks: dict[str, Track] = {}
+        self._ended: list[Track] = []
         self._sequence = 0
 
     def update(
@@ -108,8 +109,14 @@ class IouTracker:
                 track.last_frame_index = frame_index
                 track.hits += 1
             result.append((track, det_index))
-        self.expire(frame_index)
+        self._ended.extend(self.expire(frame_index))
         return result
+
+    def pop_ended(self) -> list[Track]:
+        """Return and clear tracks that expired since the last pop."""
+        ended = self._ended
+        self._ended = []
+        return ended
 
     def expire(self, frame_index: int) -> list[Track]:
         """Drop stale tracks; return the tracks that have ended."""
@@ -138,6 +145,7 @@ class IouTracker:
         return [t for t in self._tracks.values() if t.source_id == source_id]
 
     def flush_all(self) -> list[Track]:
-        tracks = list(self._tracks.values())
+        tracks = list(self._tracks.values()) + self._ended
         self._tracks.clear()
+        self._ended = []
         return tracks

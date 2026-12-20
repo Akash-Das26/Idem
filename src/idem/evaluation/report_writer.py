@@ -7,6 +7,7 @@ works in the minimal environment.
 from __future__ import annotations
 
 import math
+from html import escape
 from pathlib import Path
 from typing import Any
 
@@ -32,11 +33,14 @@ def percentile_stats(values: list[float] | np.ndarray[Any, Any]) -> dict[str, An
 
 
 def _text(x: float, y: float, content: str, **attrs: str) -> str:
-    extra = " ".join(f'{k.replace("_", "-")}="{v}"' for k, v in attrs.items())
-    return (
-        f'<text x="{x:.1f}" y="{y:.1f}" font-family="Arial, sans-serif" '
-        f'font-size="11" fill="#222" {extra}>{content}</text>'
-    )
+    options: dict[str, str] = {
+        "font_family": "Arial, sans-serif",
+        "font_size": "11",
+        "fill": "#222",
+    }
+    options.update(attrs)
+    extra = " ".join(f'{k.replace("_", "-")}="{v}"' for k, v in options.items())
+    return f'<text x="{x:.1f}" y="{y:.1f}" {extra}>{escape(content)}</text>'
 
 
 def _scale(value: float, lo: float, hi: float, *, log: bool) -> float:

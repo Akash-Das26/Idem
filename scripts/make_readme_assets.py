@@ -700,7 +700,7 @@ def make_gates() -> None:
         (
             "Security and privacy",
             "tamper + role tests pass",
-            "135 tests pass · audit chain verifies",
+            "138 tests pass · audit chain verifies",
             "PASS",
             GREEN,
         ),
@@ -877,6 +877,9 @@ def main() -> int:
     make_anomaly()
     make_gates()
     make_synthetic()
+    from make_readme_visuals import make_all as make_new_visuals
+
+    make_new_visuals()
     print(f"wrote assets to {OUT.relative_to(ROOT)}")
     return 0
 
