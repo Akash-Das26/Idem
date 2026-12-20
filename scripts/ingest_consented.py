@@ -191,15 +191,36 @@ def ingest(
     rows = validate_manifest(manifest_path, consents, images_root, min_images=min_images)
     _check_out_dir(out_dir)
     fernet = _fernet()
-    out_dir.mkdir(parents=True, exist_ok=True)
-    encrypted_root = out_dir / "encrypted"
-    encrypted_root.mkdir(parents=True, exist_ok=True)
     index_path = out_dir / "encrypted_index.json"
     existing: dict[str, Any] = {}
     if index_path.exists():
         existing = json.loads(index_path.read_text(encoding="utf-8"))
     entries: list[dict[str, Any]] = list(existing.get("entries", []))
     known_hashes = {entry["sha256"] for entry in entries}
+    # Reject duplicate bytes across owners before writing any encrypted file, so a
+    # failed ingest cannot leave unindexed ciphertext behind.
+    existing_owner = {
+        entry["sha256"]: (entry.get("person_id"), entry.get("consent_id")) for entry in entries
+    }
+    new_owner: dict[str, tuple[str, str]] = {}
+    for row in rows:
+        digest = hashlib.sha256(row["_resolved_path"].read_bytes()).hexdigest()
+        owner = (row["person_id"], row["consent_id"])
+        prior = existing_owner.get(digest)
+        if prior is not None and prior != owner:
+            raise ConsentError(
+                f"duplicate image bytes across different person/consent: {prior[0]} and {owner[0]}"
+            )
+        prior_new = new_owner.get(digest)
+        if prior_new is not None and prior_new != owner:
+            raise ConsentError(
+                "duplicate image bytes across different person/consent: "
+                f"{prior_new[0]} and {owner[0]}"
+            )
+        new_owner.setdefault(digest, owner)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    encrypted_root = out_dir / "encrypted"
+    encrypted_root.mkdir(parents=True, exist_ok=True)
     added: list[dict[str, Any]] = []
     for row in rows:
         path = row["_resolved_path"]

@@ -43,13 +43,14 @@ def delete(
     matched: list[tuple[dict[str, Any], Path]] = []
     keep: list[dict[str, Any]] = []
     for entry in index.get("entries", []):
-        match = False
-        if person_id and entry.get("person_id") == person_id:
-            match = True
-        if consent_id and entry.get("consent_id") == consent_id:
-            match = True
-        if image_id and entry.get("image_id") == image_id:
-            match = True
+        # Every supplied selector must match, so adding a selector narrows a deletion.
+        match = True
+        if person_id is not None and entry.get("person_id") != person_id:
+            match = False
+        if consent_id is not None and entry.get("consent_id") != consent_id:
+            match = False
+        if image_id is not None and entry.get("image_id") != image_id:
+            match = False
         if not match:
             keep.append(entry)
             continue

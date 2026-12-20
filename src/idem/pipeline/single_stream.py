@@ -280,7 +280,7 @@ class SingleStreamPipeline:
             observation_id=latest_obs_id,
             result=decision,
             created_at=created,
-            identity_id=decision.candidate_identity_id,
+            identity_id=matched_identity,
             quality_state=track.last_quality_state,
             model_version=self.model_version,
             is_stub=self._is_stub,

@@ -74,6 +74,27 @@ def test_calibrated_pipeline_emits_match_with_margin():
     assert final.reason_code == "clears_threshold_and_margin"
 
 
+def test_no_match_decision_does_not_claim_candidate_as_identity():
+    pipeline = build_pipeline(backend="stub")
+    pipeline.policy = PolicyConfig(
+        threshold=0.9, margin=0.1, calibration_id="test-cal", dataset_hash="test-data"
+    )
+    for label, seed in (("alice", 1), ("bob", 2)):
+        vectors = embed_frame(pipeline, synthetic_image(seed=seed))
+        pipeline.gallery.enroll(
+            label,
+            np.stack(vectors),
+            actor="test",
+            model_version="stub-0.0.0",
+            consent_recorded=True,
+        )
+    result = pipeline.run([SourceSpec(SyntheticAdapter(seed=3, n_frames=4), zone="test-zone")])
+    decision = result.decisions[-1]
+    assert decision.result.primary_outcome == "no_match"
+    assert decision.result.candidate_identity_id in ("alice", "bob")
+    assert decision.identity_id is None
+
+
 def test_multi_source_six_sources():
     pipeline = build_pipeline(backend="stub")
     specs = [

@@ -82,6 +82,13 @@ def test_cipher_rejects_malformed_payload():
         cipher.decrypt(b"not-a-token")
 
 
+def test_cipher_rejects_empty_and_nonfinite_embeddings():
+    cipher = TemplateCipher(TemplateCipher.generate_key())
+    for value in (np.array([]), np.array([np.nan]), np.array([np.inf])):
+        with pytest.raises(StorageError):
+            cipher.encrypt(value)
+
+
 def test_enrollment_rejects_empty_embedding_and_keeps_old_templates_on_encrypt_error(tmp_path):
     store, cipher = make_store(tmp_path)
     old = np.array([[0.1, 0.2], [0.3, 0.4]], dtype=np.float32)
@@ -123,6 +130,51 @@ def test_partial_retention_dict_uses_defaults(tmp_path):
     assert counts == {"observations": 0, "decisions": 0, "anomalies": 0, "audit": 0}
     with pytest.raises(ValueError):
         store.purge(retention_days={"events": -1})
+    store.close()
+
+
+def test_failed_audit_insert_rolls_back_gallery_and_review_writes(tmp_path):
+    store, _ = make_store(tmp_path)
+    original = np.array([0.1, 0.2, 0.3], dtype=np.float32)
+    store.enroll_identity(
+        "alice", original, model_version="m1", actor="admin", consent_recorded=True
+    )
+    store.insert_anomaly(
+        {
+            "event_id": "an-fail",
+            "rule_id": "AN-01",
+            "explanation": "test",
+            "review_status": "pending",
+        }
+    )
+    store._conn.execute(
+        "CREATE TRIGGER fail_audit BEFORE INSERT ON audit_log "
+        "BEGIN SELECT RAISE(ABORT, 'audit unavailable'); END;"
+    )
+    store._conn.commit()
+
+    with pytest.raises(sqlite3.DatabaseError):
+        store.enroll_identity(
+            "alice",
+            np.ones((2, 3), dtype=np.float32),
+            model_version="m1",
+            actor="admin",
+            consent_recorded=True,
+        )
+    loaded = store.load_templates("alice")
+    assert len(loaded) == 1
+    assert np.allclose(loaded[0], original)
+
+    with pytest.raises(sqlite3.DatabaseError):
+        store.delete_identity("alice", actor="admin")
+    assert [item["identity_id"] for item in store.list_identities()] == ["alice"]
+    assert len(store.load_templates("alice")) == 1
+
+    with pytest.raises(sqlite3.DatabaseError):
+        store.add_review("an-fail", "confirm", actor="reviewer:reviewer")
+    assert store.get_anomaly("an-fail")["review_status"] == "pending"
+    assert store._conn.execute("SELECT COUNT(*) FROM reviews").fetchone()[0] == 0
+    assert store.verify_audit_chain()
     store.close()
 
 

@@ -56,19 +56,29 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def download(url: str, dest: Path) -> None:
+def download(url: str, dest: Path, expected_sha256: str | None = None) -> None:
     parsed = urlparse(url)
     if parsed.scheme != "https" or not parsed.netloc:
         raise ValueError(f"model URL must use https: {url}")
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_suffix(dest.suffix + ".part")
-    with urllib.request.urlopen(url, timeout=120) as response, tmp.open("wb") as out:  # nosec B310 - scheme checked to https
-        while True:
-            chunk = response.read(1 << 20)
-            if not chunk:
-                break
-            out.write(chunk)
-    tmp.replace(dest)
+    try:
+        with urllib.request.urlopen(url, timeout=120) as response, tmp.open("wb") as out:  # nosec B310 - scheme checked to https
+            while True:
+                chunk = response.read(1 << 20)
+                if not chunk:
+                    break
+                out.write(chunk)
+        if expected_sha256 is not None:
+            actual = sha256_file(tmp)
+            if actual != expected_sha256:
+                raise ValueError(
+                    f"checksum mismatch for {dest.name}: expected {expected_sha256}, got {actual}"
+                )
+        tmp.replace(dest)
+    except Exception:
+        tmp.unlink(missing_ok=True)
+        raise
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -89,7 +99,7 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             print(f"FETCH   {entry.name}: {entry.url}")
             try:
-                download(entry.url, dest)
+                download(entry.url, dest, entry.sha256)
             except Exception as exc:  # noqa: BLE001 - report and fail
                 print(f"ERROR   {entry.name}: download failed: {exc}")
                 errors += 1

@@ -61,10 +61,10 @@ def require_role(*roles: str) -> Callable[..., str]:
     def dependency(authorization: str | None = Header(default=None)) -> str:
         if not authorization or not authorization.lower().startswith("bearer "):
             raise HTTPException(status_code=401, detail="missing bearer token")
-        presented = authorization.split(" ", 1)[1].strip()
+        presented = authorization.split(" ", 1)[1].strip().encode("utf-8")
         for role in roles:
             expected = _token_for(role)
-            if expected and hmac.compare_digest(presented, expected):
+            if expected and hmac.compare_digest(presented, expected.encode("utf-8")):
                 return role
         configured = [role for role in roles if _token_for(role)]
         if not configured:

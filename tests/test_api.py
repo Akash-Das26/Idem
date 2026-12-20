@@ -74,6 +74,11 @@ def test_role_enforcement(client):
     assert response.status_code == 200
 
 
+def test_non_ascii_bearer_token_is_rejected_without_500(client):
+    response = client.get("/v1/decisions", headers={b"Authorization": b"Bearer t\xf6k\xe9n"})
+    assert response.status_code == 403
+
+
 def test_submit_observation_and_validate(client):
     response = client.post("/v1/observations", json=valid_record(), headers=headers("source-token"))
     assert response.status_code == 201

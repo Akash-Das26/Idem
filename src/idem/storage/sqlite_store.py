@@ -50,6 +50,8 @@ class TemplateCipher:
 
     def encrypt(self, embedding: np.ndarray) -> bytes:
         arr = np.asarray(embedding, dtype=np.float32).reshape(-1)
+        if arr.size == 0 or not np.all(np.isfinite(arr)):
+            raise StorageError("template must be a non-empty finite embedding")
         payload = canonical_json([float(v) for v in arr]).encode("utf-8")
         return self._fernet.encrypt(payload)
 
@@ -207,7 +209,8 @@ class SqliteStore:
         self._conn.close()
 
     # ---------------------------------------------------------------- audit
-    def append_audit(self, event: dict[str, Any]) -> dict[str, Any]:
+    def _append_audit_row(self, event: dict[str, Any]) -> dict[str, Any]:
+        """Insert one audit row inside the caller's transaction (no commit)."""
         row = self._conn.execute(
             "SELECT row_hash FROM audit_log ORDER BY seq DESC LIMIT 1"
         ).fetchone()
@@ -217,8 +220,12 @@ class SqliteStore:
             "INSERT INTO audit_log (row_json, prev_hash, row_hash, created_at) VALUES (?, ?, ?, ?)",
             (canonical_json(event), prev_hash, row_hash, utcnow().isoformat()),
         )
-        self._conn.commit()
         return {"prev_hash": prev_hash, "row_hash": row_hash}
+
+    def append_audit(self, event: dict[str, Any]) -> dict[str, Any]:
+        result = self._append_audit_row(event)
+        self._conn.commit()
+        return result
 
     def audit_rows(self) -> list[dict[str, Any]]:
         rows = self._conn.execute("SELECT * FROM audit_log ORDER BY seq ASC").fetchall()
@@ -394,26 +401,31 @@ class SqliteStore:
         new_status = status_map[action]
         review_id = str(uuid.uuid4())
         now = utcnow().isoformat()
-        self._conn.execute(
-            "INSERT INTO reviews (review_id, target_type, target_id, action, actor, note, "
-            "created_at) VALUES (?, 'anomaly', ?, ?, ?, ?, ?)",
-            (review_id, anomaly_id, action, actor, note, now),
-        )
-        self._conn.execute(
-            "UPDATE anomalies SET review_status = ? WHERE anomaly_id = ?", (new_status, anomaly_id)
-        )
-        self._conn.commit()
-        self.append_audit(
-            {
-                "event": "review",
-                "target_type": "anomaly",
-                "target_id": anomaly_id,
-                "action": action,
-                "actor": actor,
-                "note": note,
-                "at": now,
-            }
-        )
+        try:
+            self._conn.execute(
+                "INSERT INTO reviews (review_id, target_type, target_id, action, actor, note, "
+                "created_at) VALUES (?, 'anomaly', ?, ?, ?, ?, ?)",
+                (review_id, anomaly_id, action, actor, note, now),
+            )
+            self._conn.execute(
+                "UPDATE anomalies SET review_status = ? WHERE anomaly_id = ?",
+                (new_status, anomaly_id),
+            )
+            self._append_audit_row(
+                {
+                    "event": "review",
+                    "target_type": "anomaly",
+                    "target_id": anomaly_id,
+                    "action": action,
+                    "actor": actor,
+                    "note": note,
+                    "at": now,
+                }
+            )
+            self._conn.commit()
+        except Exception:
+            self._conn.rollback()
+            raise
         return ReviewResult(
             review_id=review_id,
             target_id=anomaly_id,
@@ -479,19 +491,19 @@ class SqliteStore:
                         now,
                     ),
                 )
+            self._append_audit_row(
+                {
+                    "event": "gallery_enroll",
+                    "identity_id": identity_id,
+                    "actor": actor,
+                    "templates": int(arr.shape[0]),
+                    "at": now,
+                }
+            )
             self._conn.commit()
         except Exception:
             self._conn.rollback()
             raise
-        self.append_audit(
-            {
-                "event": "gallery_enroll",
-                "identity_id": identity_id,
-                "actor": actor,
-                "templates": int(arr.shape[0]),
-                "at": now,
-            }
-        )
 
     def delete_identity(self, identity_id: str, actor: str) -> bool:
         if not actor:
@@ -499,22 +511,28 @@ class SqliteStore:
         existing = self._conn.execute(
             "SELECT 1 FROM gallery_identities WHERE identity_id = ?", (identity_id,)
         ).fetchone()
-        cur = self._conn.execute(
-            "DELETE FROM gallery_templates WHERE identity_id = ?", (identity_id,)
-        )
-        self._conn.execute("DELETE FROM gallery_identities WHERE identity_id = ?", (identity_id,))
-        self._conn.commit()
-        deleted = existing is not None or cur.rowcount > 0
-        self.append_audit(
-            {
-                "event": "gallery_delete",
-                "identity_id": identity_id,
-                "actor": actor,
-                "templates_deleted": cur.rowcount,
-                "at": utcnow().isoformat(),
-            }
-        )
-        return deleted
+        try:
+            cur = self._conn.execute(
+                "DELETE FROM gallery_templates WHERE identity_id = ?", (identity_id,)
+            )
+            templates_deleted = cur.rowcount
+            self._conn.execute(
+                "DELETE FROM gallery_identities WHERE identity_id = ?", (identity_id,)
+            )
+            self._append_audit_row(
+                {
+                    "event": "gallery_delete",
+                    "identity_id": identity_id,
+                    "actor": actor,
+                    "templates_deleted": templates_deleted,
+                    "at": utcnow().isoformat(),
+                }
+            )
+            self._conn.commit()
+        except Exception:
+            self._conn.rollback()
+            raise
+        return existing is not None or templates_deleted > 0
 
     def load_templates(self, identity_id: str) -> list[np.ndarray]:
         if self._cipher is None:

@@ -289,3 +289,88 @@ def test_ingest_duplicate_bytes_across_people_leaves_no_orphan_file(tmp_path: Pa
     assert result.returncode == 1
     assert "duplicate image bytes" in result.stderr
     assert not (out_dir / "encrypted" / "P002").exists()
+
+
+def test_ingest_late_duplicate_leaves_no_unindexed_ciphertext(tmp_path: Path) -> None:
+    manifest, consents, images = _write_csvs(tmp_path)
+    # Conflict on the last manifest row; earlier rows must not be encrypted first.
+    (images / "P002" / "img3.png").write_bytes((images / "P001" / "img0.png").read_bytes())
+    env = {**os.environ, "IDEM_CONSENT_KEY": Fernet.generate_key().decode()}
+    out_dir = tmp_path / "consented"
+    result = _run(
+        "ingest_consented.py",
+        [
+            "--manifest",
+            str(manifest),
+            "--consents",
+            str(consents),
+            "--images-root",
+            str(images),
+            "--out-dir",
+            str(out_dir),
+            "--lists-out",
+            str(tmp_path / "lists.json"),
+        ],
+        env,
+    )
+    assert result.returncode == 1
+    assert "duplicate image bytes" in result.stderr
+    assert not (out_dir / "encrypted").exists()
+
+
+def test_delete_requires_every_supplied_selector(tmp_path: Path) -> None:
+    manifest, consents, images = _write_csvs(tmp_path)
+    env = {**os.environ, "IDEM_CONSENT_KEY": Fernet.generate_key().decode()}
+    out_dir = tmp_path / "consented"
+    lists = tmp_path / "lists.json"
+    ingest = _run(
+        "ingest_consented.py",
+        [
+            "--manifest",
+            str(manifest),
+            "--consents",
+            str(consents),
+            "--images-root",
+            str(images),
+            "--out-dir",
+            str(out_dir),
+            "--lists-out",
+            str(lists),
+        ],
+        env,
+    )
+    assert ingest.returncode == 0, ingest.stderr
+    mismatch = _run(
+        "delete_consented.py",
+        [
+            "--out-dir",
+            str(out_dir),
+            "--person-id",
+            "P001",
+            "--consent-id",
+            "C2",
+            "--lists-path",
+            str(lists),
+        ],
+        env,
+    )
+    assert mismatch.returncode == 0, mismatch.stderr
+    assert json.loads(mismatch.stdout)["deleted_count"] == 0
+    index = json.loads((out_dir / "encrypted_index.json").read_text(encoding="utf-8"))
+    assert index["image_count"] == 8
+    match = _run(
+        "delete_consented.py",
+        [
+            "--out-dir",
+            str(out_dir),
+            "--person-id",
+            "P001",
+            "--consent-id",
+            "C1",
+            "--lists-path",
+            str(lists),
+        ],
+        env,
+    )
+    assert match.returncode == 0, match.stderr
+    assert json.loads(match.stdout)["deleted_count"] == 4

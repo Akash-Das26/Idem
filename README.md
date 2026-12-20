@@ -10,7 +10,7 @@
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Akash-Das26/Idem/ci.yml?branch=main&style=for-the-badge&label=ci&labelColor=070b17)](https://github.com/Akash-Das26/Idem/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11--3.13-22d3ee?style=for-the-badge&labelColor=070b17)
-![Tests](https://img.shields.io/badge/tests-147%20passing-34d399?style=for-the-badge&labelColor=070b17)
+![Tests](https://img.shields.io/badge/tests-155%20passing-34d399?style=for-the-badge&labelColor=070b17)
 ![License](https://img.shields.io/badge/license-Idem%20Group%20License-f472b6?style=for-the-badge&labelColor=070b17)
 ![Status](https://img.shields.io/badge/status-prototype%20%C2%B7%20FNMR%20gate%20miss-f87171?style=for-the-badge&labelColor=070b17)
 ![Runtime](https://img.shields.io/badge/runtime-ONNX%20Runtime%20CPU-a78bfa?style=for-the-badge&labelColor=070b17)
@@ -40,7 +40,7 @@
 | Throughput estimate (single process) | **41.30 faces/s** | 🟢 **PASS estimate** — target ≥ 24 faces/s |
 | Sanity checks | **7 pass · 0 fail · 1 skipped (LFW)** | 🟢 **PASS** (1 skipped) |
 | Robustness / fairness slices | Full run: fairness 10 flags (9 groups); robustness skipped · subset archive: 7 of 8 weak | 🟡 reported |
-| Tests / security scan | **147 tests pass** · bandit 0 medium/high · pip-audit 0 known vulns | 🟢 **PASS** |
+| Tests / security scan | **155 tests pass** · bandit 0 medium/high · pip-audit 0 known vulns | 🟢 **PASS** |
 
 > 🎨 **About the hero image:** it is procedural futuristic artwork generated for this README. It is **illustrative, not evidence**. Every chart below is rendered from the committed result JSON files or real evaluation plots.
 
@@ -278,7 +278,7 @@ A separate anomaly layer watches sequences across sources, flags conflicts for *
 </div>
 </details>
 
-**Cloud CPU verification (Colab).** A clean clone was installed and verified on a free Colab CPU runtime (2 vCPU Intel Xeon @ 2.20 GHz, 12.67 GB RAM, Python 3.13.18) on 2026-12-19: lint, format, mypy, docs check, tests (122 at that run; 147 now), both stub demos, the synthetic anomaly scenario (5/5 recall) and the synthetic harness all passed. Efficiency on that 2-vCPU runtime: matching @ 10k p95 **0.637 ms** (PASS) and RSS **231.86 MB** (PASS), but detect → decision p95 **89.33 ms** and estimated capacity **11.19 faces/s** do **not** meet the 80 ms and 24 faces/s targets. Reproduce with [notebooks/idem_colab_eval.ipynb](notebooks/idem_colab_eval.ipynb); recorded output: [eval/results/colab/bench.json](eval/results/colab/bench.json).
+**Cloud CPU verification (Colab).** A clean clone was installed and verified on a free Colab CPU runtime (2 vCPU Intel Xeon @ 2.20 GHz, 12.67 GB RAM, Python 3.13.18) on 2026-12-19: lint, format, mypy, docs check, tests (122 at that run; 155 now), both stub demos, the synthetic anomaly scenario (5/5 recall) and the synthetic harness all passed. Efficiency on that 2-vCPU runtime: matching @ 10k p95 **0.637 ms** (PASS) and RSS **231.86 MB** (PASS), but detect → decision p95 **89.33 ms** and estimated capacity **11.19 faces/s** do **not** meet the 80 ms and 24 faces/s targets. Reproduce with [notebooks/idem_colab_eval.ipynb](notebooks/idem_colab_eval.ipynb); recorded output: [eval/results/colab/bench.json](eval/results/colab/bench.json).
 
 ---
 
@@ -331,7 +331,7 @@ Hashes and source URLs are pinned in [models/MODELS.lock](models/MODELS.lock) an
 
 Details: [docs/SECURITY.md](docs/SECURITY.md) · [docs/PRIVACY_AND_RETENTION.md](docs/PRIVACY_AND_RETENTION.md) · [docs/API.md](docs/API.md).
 
-**Deep-scan hardening:** expired tracks emit before eviction; failed sources flush their tracks before the next source starts; per-source duplicate/drop counters drive health; SHA1 uses `usedforsecurity=False`; model download enforces HTTPS; SQL uses fixed clauses with bound params; SVG plots emit valid XML without duplicate attributes; gallery/API enrollment rejects empty, ragged or mixed-dimension embeddings; template decryption rejects malformed payloads; encryption failure leaves old templates intact; failed-source health is isolated; consent ingestion rejects the repository root as output; retention days reject negative values; bandit reports **0 High / 0 Medium**; pip-audit reports **no known vulnerabilities**; **147 tests pass** (ruff, format, mypy and docs check pass).
+**Deep-scan hardening:** expired tracks emit before eviction; failed sources flush their tracks before the next source starts; per-source duplicate/drop counters drive health; SHA1 uses `usedforsecurity=False`; model download enforces HTTPS and verifies SHA256 before replacing a model file; SQL uses fixed clauses with bound params; SVG plots emit valid XML without duplicate attributes; gallery/API enrollment rejects empty, ragged or mixed-dimension embeddings; template encryption and decryption reject empty/non-finite arrays; encryption failure leaves old templates intact; gallery enroll/delete and anomaly reviews write their audit row in the same transaction; no-match decisions do not store the top candidate as a matched identity; malformed non-ASCII bearer tokens return 403, not 500; consent ingestion pre-checks duplicate bytes before writing ciphertext and rejects the repository root as output; deletion requires every supplied selector; failed-source health is isolated; retention days reject negative values; bandit reports **0 High / 0 Medium**; pip-audit reports **no known vulnerabilities**; **155 tests pass** (ruff, format, mypy and docs check pass).
 
 ---
 
@@ -437,7 +437,7 @@ make check-docs   # verify doc IDs, links, paths and schema sync
 | Fairness slices | Per-attribute report; >1.5x flagged | 40 attributes; 10 flags across 9 groups (coarse labels; full run) | 🟡 **REPORTED** (indicative) |
 | Sanity checks (Section 5) | All applicable pass | 7 pass · 0 fail · 1 skipped (LFW) | 🟢 **PASS** (1 skipped) |
 | Calibration procedure | Fit on validation only; test touched once | Thresholds fit on val pairs only; frozen threshold 0.377642; margin 0.08 | 🟢 **PASS** |
-| Security and privacy | Tamper and role tests pass | 147 tests pass · audit chain verifies · bandit 0 medium/high · pip-audit 0 known vulns | 🟢 **PASS** |
+| Security and privacy | Tamper and role tests pass | 155 tests pass · audit chain verifies · bandit 0 medium/high · pip-audit 0 known vulns | 🟢 **PASS** |
 | Anomaly layer (synthetic) | Recall ≥ 0.90 · false alerts ≤ 0.05 | 1.00 / 0.00 | 🟢 **PASS** (synthetic) |
 | INT8 quantisation | ≤ 15 MB · FNMR drop ≤ 1 pt | Not produced | ⚪ **NOT STARTED** |
 | Stability 30-minute soak | RSS growth ≤ 10% | Not run | ⚪ **NOT MEASURED** |
@@ -489,7 +489,7 @@ Key references: [docs/00_project_charter.md](docs/00_project_charter.md) · [doc
 | Area | Status | Next gate |
 |---|---|---|
 | CPU pipeline (S1–S6) | Done | Keep green in CI |
-| Unit, contract, property, failure, security tests | Done — 147 passing | Add tests with new behaviour |
+| Unit, contract, property, failure, security tests | Done — 155 passing | Add tests with new behaviour |
 | Local benchmark and synthetic scenario | Done and recorded | Re-run on hardware changes |
 | Real-face Stage-1 evaluation (full CelebA aligned set) | **Done — two accuracy gates missed**: FNMR 10.23% vs ≤ 5%; open-set rank-1 89.18% vs ≥ 90% | Review [REPORT.md](eval/results/celeba-full10177-v1/REPORT.md); unaligned originals not run |
 | Fine-tune remedy (MobileFaceNet + ArcFace) | Script and notebook ready; **BLOCKED_ON_USER** (approval + no local GPU/PyTorch) | Approve GPU run on Colab/Kaggle T4; log attempt and re-evaluate on frozen split |
