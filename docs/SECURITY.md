@@ -16,7 +16,7 @@ Scope: the Idem prototype. This document records implemented controls and open i
 | Logging hygiene | JSON logger with correlation IDs; no images, embeddings or tokens logged | `tests/test_security_privacy.py` |
 | Gallery path isolation | Separate gallery instances/keys for Re-ID vs hostel; cross-instance search returns empty | `tests/test_embedding_matching_gallery.py` |
 | Model supply-chain pinning | `models/MODELS.lock` pins URL, SHA256 and license; `scripts/fetch_models.py` verifies; no pickle; ONNX only | `scripts/fetch_models.py --check` |
-| Dependency hygiene | Exact pins in `requirements*.txt`; `pip-audit` in CI | CI workflow |
+| Dependency hygiene | Exact pins in `requirements*.txt`; `pip-audit` in CI (documented ignore `CVE-2026-137940` until Pillow 13.1.0 is released; ImageMath is not used) | CI workflow |
 | No secret in repo | Tokens and keys only via environment variables; `.env` and image/data patterns gitignored | `.gitignore`, pre-commit hooks |
 
 ## Deployment checklist (before any real data)

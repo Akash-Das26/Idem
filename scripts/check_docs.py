@@ -19,6 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS_DIR = ROOT / "docs"
+GITIGNORE_PATH = ROOT / ".gitignore"
 SCHEMA_PATH = ROOT / "schemas" / "observation.schema.json"
 DOC06_PATH = DOCS_DIR / "06_observation_schema.md"
 
@@ -76,8 +77,29 @@ def check_ids(files: list[Path]) -> list[str]:
     return errors
 
 
+def gitignored_directory_prefixes(root: Path = ROOT) -> set[str]:
+    """Directory patterns in .gitignore that are intentionally absent from a clone."""
+    path = root / ".gitignore"
+    if not path.exists():
+        return set()
+    prefixes: set[str] = set()
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith(("#", "!")):
+            continue
+        if line.endswith("/"):
+            prefixes.add(line)
+    return prefixes
+
+
+def is_gitignored_runtime_path(token: str, prefixes: set[str]) -> bool:
+    """True for paths under a gitignored runtime directory such as data/."""
+    return any(token == prefix or token.startswith(prefix) for prefix in prefixes)
+
+
 def check_links_and_paths(files: list[Path]) -> list[str]:
     errors: list[str] = []
+    runtime_prefixes = gitignored_directory_prefixes()
 
     for path in files:
         text = path.read_text(encoding="utf-8")
@@ -101,6 +123,8 @@ def check_links_and_paths(files: list[Path]) -> list[str]:
             if token.startswith(("http://", "https://")):
                 continue
             if token in EXAMPLE_FILENAMES:
+                continue
+            if is_gitignored_runtime_path(token, runtime_prefixes):
                 continue
             looks_like_path = "/" in token or token.endswith(PATH_EXTENSIONS)
             if not looks_like_path:

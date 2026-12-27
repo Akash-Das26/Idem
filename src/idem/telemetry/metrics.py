@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import resource
+import sys
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -49,5 +49,54 @@ def percentile(values: list[float], pct: float) -> float:
 
 
 def rss_mb() -> float:
-    """Resident set size in MB (max RSS on Linux; ru_maxrss is KiB)."""
+    """Peak resident set size in MB.
+
+    POSIX: ru_maxrss (KiB). Windows: PeakWorkingSetSize from psapi.
+    """
+    if sys.platform == "win32":
+        return _windows_rss_mb()
+    import resource
+
     return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
+
+
+def children_rss_mb() -> float:
+    """Peak RSS of waited-for child processes in MB (0.0 where unavailable)."""
+    if sys.platform == "win32":
+        return 0.0
+    import resource
+
+    return resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024.0
+
+
+def _windows_rss_mb() -> float:
+    import ctypes
+    from ctypes import wintypes
+
+    class _ProcessMemoryCounters(ctypes.Structure):
+        _fields_ = [
+            ("cb", wintypes.DWORD),
+            ("PageFaultCount", wintypes.DWORD),
+            ("PeakWorkingSetSize", ctypes.c_size_t),
+            ("WorkingSetSize", ctypes.c_size_t),
+            ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+            ("PagefileUsage", ctypes.c_size_t),
+            ("PeakPagefileUsage", ctypes.c_size_t),
+        ]
+
+    counters = _ProcessMemoryCounters()
+    counters.cb = ctypes.sizeof(_ProcessMemoryCounters)
+    # WinDLL exists only on Windows, so look it up without importing a stub-incompatible name.
+    win_dll = vars(ctypes).get("WinDLL")
+    if win_dll is None:
+        return 0.0
+    kernel32 = win_dll("kernel32", use_last_error=True)
+    psapi = win_dll("psapi", use_last_error=True)
+    handle = kernel32.GetCurrentProcess()
+    ok = psapi.GetProcessMemoryInfo(ctypes.c_void_p(handle), ctypes.byref(counters), counters.cb)
+    if not ok:
+        return 0.0
+    return float(counters.PeakWorkingSetSize) / (1024.0 * 1024.0)

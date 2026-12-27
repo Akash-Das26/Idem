@@ -1,4 +1,4 @@
-.PHONY: install install-dev lint format typecheck test check check-docs demo demo-multi fetch-models bench api dashboard clean
+.PHONY: install install-dev lint format typecheck test check check-docs audit demo demo-multi fetch-models bench api dashboard clean
 
 PYTHON ?= python
 VENV ?= .venv/bin/python
@@ -26,6 +26,11 @@ test:
 
 check-docs:
 	$(PYTHON) scripts/check_docs.py
+
+audit:
+	# CVE-2026-137940 has no fixed Pillow release on PyPI yet; Idem does not use ImageMath.
+	# Remove this ignore when Pillow 13.1.0 or later is available (docs/decisions.md D-34).
+	pip-audit -r requirements-dev.txt --ignore-vuln CVE-2026-137940
 
 check: lint typecheck test check-docs
 

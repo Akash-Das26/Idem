@@ -14,7 +14,7 @@
   - [x] synthetic harness self-test (labelled not evidence)
   - [x] dataset terms recorded in `docs/DATASET_TERMS.md` (CelebA confirmed; LFW unclear/skipped)
   - [x] face evaluation runner: detection → quality gate → alignment → embedding with saved faces, resume support, 8 robustness slices, 40-attribute fairness, error analysis, sanity checks, plots and REPORT.md
-  - [x] Stage-1 archive run `subset2000-v1` (2,000/10,177 identities, seed 99; splits 1,379/282/339; 8 robustness slices): outputs in `eval/results/celeba-subset2000-v1/`
+  - [x] Stage-1 archive run `subset2000-v1` (2,000/10,177 identities selected with seed 99; identity-disjoint splits built with seed 0; splits 1,379/282/339; 8 robustness slices): outputs in `eval/results/celeba-subset2000-v1/`
   - [x] Stage-1 full run `full10177-v1` (all 10,177 identities, 202,599 images; splits 7,152/1,518/1,507; `--skip-robustness`): outputs in `eval/results/celeba-full10177-v1/`
   - [x] consented-set tooling: `scripts/ingest_consented.py`, `scripts/delete_consented.py`, `docs/CONSENT_TEMPLATE.md`
   - [x] resumable fine-tune script/notebook prepared (`scripts/finetune_mobilefacenet.py`, `notebooks/idem_finetune_colab.ipynb`); not run

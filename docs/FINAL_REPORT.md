@@ -41,7 +41,7 @@ Pinned in `models/MODELS.lock`; weights are not committed. `python scripts/fetch
 
 ## 3. Metrics vs gates
 
-Stage-1 development run `full10177-v1`: full CelebA aligned images (`img_align_celeba`), all 10,177 identities, 202,599 images; identity-disjoint splits 7,152/1,518/1,507 train/val/test; test 30,082 images; extraction 3,954.881 s with 14 workers. Report: `eval/results/celeba-full10177-v1/REPORT.md`. This run used `--skip-robustness`; robustness slices come from the archived `subset2000-v1` run (2,000/10,177 identities, seed 99, 39,632 images; report `eval/results/celeba-subset2000-v1/REPORT.md`). Environment: Linux x86_64, AMD Ryzen 7 8840HS (16 logical cores), 30.63 GB RAM, Python 3.12.3, ONNX Runtime 1.32.0.
+Stage-1 development run `full10177-v1`: full CelebA aligned images (`img_align_celeba`), all 10,177 identities, 202,599 images; identity-disjoint splits 7,152/1,518/1,507 train/val/test; test 30,082 images; extraction 3,954.881 s with 14 workers. Report: `eval/results/celeba-full10177-v1/REPORT.md`. This run used `--skip-robustness`; robustness slices come from the archived `subset2000-v1` run (2,000/10,177 identities, subset selection seed 99, split seed 0, 39,632 images; report `eval/results/celeba-subset2000-v1/REPORT.md`). Environment: Linux x86_64, AMD Ryzen 7 8840HS (16 logical cores), 30.63 GB RAM, Python 3.12.3, ONNX Runtime 1.32.0.
 
 | Gate | Target | Measured | Status |
 |---|---|---|---|

@@ -27,8 +27,14 @@ jobs:
         run: ruff check .
       - name: Format check
         run: ruff format --check .
+      - name: Type check
+        run: mypy
+      - name: Docs consistency
+        run: python scripts/check_docs.py
       - name: Dependency audit
-        run: pip-audit -r requirements-dev.txt
+        # CVE-2026-137940 has no fixed Pillow release on PyPI yet; Idem does not use ImageMath.
+        # Remove this ignore when Pillow 13.1.0 or later is available (docs/decisions.md D-34).
+        run: pip-audit -r requirements-dev.txt --ignore-vuln CVE-2026-137940
       - name: Validate schema JSON
         run: python -c "import json, jsonschema; s=json.load(open('schemas/observation.schema.json')); jsonschema.Draft202012Validator.check_schema(s)"
       - name: Test

@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import json
 import multiprocessing
-import resource
 import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -27,6 +26,7 @@ from idem.detection_quality.quality import HeuristicQualityGate
 from idem.detection_quality.yunet import YuNetDetector
 from idem.embedding.sface import SFaceEmbedder
 from idem.evaluation.degradations import EVAL_DEGRADATIONS
+from idem.telemetry.metrics import rss_mb
 
 _WORKER: dict[str, Any] = {}
 
@@ -428,5 +428,4 @@ def latency_probe(
         )
         record.pop("embedding", None)
         records.append(record)
-    rss_mb = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0, 2)
-    return {"records": records, "rss_mb": rss_mb, "ort_threads": ort_threads}
+    return {"records": records, "rss_mb": round(rss_mb(), 2), "ort_threads": ort_threads}

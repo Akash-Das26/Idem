@@ -21,7 +21,6 @@ import hashlib
 import json
 import multiprocessing as mp
 import random
-import resource
 import sys
 import time
 from collections import Counter
@@ -81,6 +80,7 @@ from idem.evaluation.sanity import (  # noqa: E402
     write_sanity,
 )
 from idem.evaluation.splits import make_splits, write_splits  # noqa: E402
+from idem.telemetry.metrics import children_rss_mb  # noqa: E402
 
 TARGETS = ("1e-2", "1e-3", "1e-4")
 DEFAULT_DEGRADATIONS = (
@@ -916,7 +916,7 @@ def main(argv: list[str] | None = None) -> int:
     latency = {stage: percentile_stats(values) for stage, values in latency_raw.items()}
     mean_total = latency["total_ms"].get("mean", 0.0) if latency["total_ms"].get("n") else 0.0
     capacity_faces_s = 1000.0 / mean_total if mean_total > 0 else 0.0
-    rss_children_mb = round(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024.0, 2)
+    rss_children_mb = round(children_rss_mb(), 2)
     model_files = [
         cfg.resolve(cfg.paths.models_dir) / cfg.detector.model,
         cfg.resolve(cfg.paths.models_dir) / cfg.embedder.model,
