@@ -395,7 +395,7 @@ class SingleStreamPipeline:
                     pd.result.anomaly_event_ids.append(anomaly.event_id)
             result.decisions.append(pd)
             agg = track.aggregate_embedding(self.cfg.tracking.best_n)
-            if agg is not None and self.recent_store is not None:
+            if agg is not None and self.recent_store is not None and not self._is_stub:
                 qualities = [q for _, q, _ in track.embeddings]
                 self.recent_store.add(
                     RecentEntry(

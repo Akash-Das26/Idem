@@ -46,6 +46,14 @@ def test_single_stream_stub_uncalibrated():
         assert obs.quality.state in ("usable", "low_quality", "insufficient")
 
 
+def test_stub_decisions_do_not_retain_recent_observation_entries():
+    pipeline = build_pipeline(backend="stub")
+    assert pipeline.recent_store is not None
+    result = pipeline.run([SourceSpec(SyntheticAdapter(n_frames=6), zone="test-zone")])
+    assert result.decisions
+    assert len(pipeline.recent_store) == 0
+
+
 def test_calibrated_pipeline_emits_match_with_margin():
     cfg = load_config()
     pipeline = build_pipeline(cfg, backend="stub")

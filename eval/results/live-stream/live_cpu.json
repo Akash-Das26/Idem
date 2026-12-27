@@ -1,0 +1,237 @@
+{
+  "measurement": "live_stream_cpu",
+  "backend": "onnx",
+  "not_evidence": true,
+  "evidence_label": "synthetic clips - CPU/RAM measurement only; not accuracy evidence",
+  "hardware": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "processor": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+    "python": "3.12.4",
+    "cpu_count": 16
+  },
+  "model_versions": {
+    "detector": "yunet-2023mar@8f2383e4",
+    "embedder": "sface-2021dec@0ba9fbfa"
+  },
+  "config_version": "cfg-0.1.0",
+  "target_fps_per_source": 4.0,
+  "duration_requested_s": 15.0,
+  "wall_s": 14.886,
+  "cpu_s": 43.734,
+  "cpu_percent_of_one_core": 293.79,
+  "machine_cpu_percent": 18.36,
+  "cpu_count": 16,
+  "rss_before_mb": 168.29,
+  "rss_after_mb": 313.47,
+  "rss_delta_mb": 145.18,
+  "rss_peak_mb": 433.93,
+  "sources": 6,
+  "clips": [
+    {
+      "name": "clip-01.mp4",
+      "size_bytes": 148634,
+      "native_fps": 8.0,
+      "duration_s": 20.0,
+      "usable_frames_at_target_fps": 80
+    },
+    {
+      "name": "clip-02.mp4",
+      "size_bytes": 148895,
+      "native_fps": 8.0,
+      "duration_s": 20.0,
+      "usable_frames_at_target_fps": 80
+    },
+    {
+      "name": "clip-03.mp4",
+      "size_bytes": 149169,
+      "native_fps": 8.0,
+      "duration_s": 20.0,
+      "usable_frames_at_target_fps": 80
+    },
+    {
+      "name": "clip-04.mp4",
+      "size_bytes": 149010,
+      "native_fps": 8.0,
+      "duration_s": 20.0,
+      "usable_frames_at_target_fps": 80
+    },
+    {
+      "name": "clip-05.mp4",
+      "size_bytes": 148958,
+      "native_fps": 8.0,
+      "duration_s": 20.0,
+      "usable_frames_at_target_fps": 80
+    },
+    {
+      "name": "clip-06.mp4",
+      "size_bytes": 149017,
+      "native_fps": 8.0,
+      "duration_s": 20.0,
+      "usable_frames_at_target_fps": 80
+    }
+  ],
+  "totals": {
+    "frames_processed": 360,
+    "frames_skipped_duplicate": 0,
+    "faces_detected": 360,
+    "quality_rejected": 0,
+    "observations": 360,
+    "decisions": 36,
+    "anomalies": 6,
+    "errors": 0,
+    "late_frames": 0
+  },
+  "achieved_frames_per_s": 24.18,
+  "per_source": [
+    {
+      "source_id": "rec-01",
+      "clip": "clip-01.mp4",
+      "ok": true,
+      "error": null,
+      "frames_processed": 60,
+      "faces_detected": 60,
+      "quality_rejected": 0,
+      "observations": 60,
+      "decisions": 6,
+      "late_frames": 0,
+      "health": [
+        {
+          "source_id": "rec-01",
+          "ok": true,
+          "frames_emitted": 60,
+          "dropped_frames": 0,
+          "duplicates_skipped": 0,
+          "decode_errors": 0,
+          "message": "ok"
+        }
+      ],
+      "use_stub": false
+    },
+    {
+      "source_id": "rec-02",
+      "clip": "clip-02.mp4",
+      "ok": true,
+      "error": null,
+      "frames_processed": 60,
+      "faces_detected": 60,
+      "quality_rejected": 0,
+      "observations": 60,
+      "decisions": 6,
+      "late_frames": 0,
+      "health": [
+        {
+          "source_id": "rec-02",
+          "ok": true,
+          "frames_emitted": 60,
+          "dropped_frames": 0,
+          "duplicates_skipped": 0,
+          "decode_errors": 0,
+          "message": "ok"
+        }
+      ],
+      "use_stub": false
+    },
+    {
+      "source_id": "rec-03",
+      "clip": "clip-03.mp4",
+      "ok": true,
+      "error": null,
+      "frames_processed": 60,
+      "faces_detected": 60,
+      "quality_rejected": 0,
+      "observations": 60,
+      "decisions": 6,
+      "late_frames": 0,
+      "health": [
+        {
+          "source_id": "rec-03",
+          "ok": true,
+          "frames_emitted": 60,
+          "dropped_frames": 0,
+          "duplicates_skipped": 0,
+          "decode_errors": 0,
+          "message": "ok"
+        }
+      ],
+      "use_stub": false
+    },
+    {
+      "source_id": "rec-04",
+      "clip": "clip-04.mp4",
+      "ok": true,
+      "error": null,
+      "frames_processed": 60,
+      "faces_detected": 60,
+      "quality_rejected": 0,
+      "observations": 60,
+      "decisions": 6,
+      "late_frames": 0,
+      "health": [
+        {
+          "source_id": "rec-04",
+          "ok": true,
+          "frames_emitted": 60,
+          "dropped_frames": 0,
+          "duplicates_skipped": 0,
+          "decode_errors": 0,
+          "message": "ok"
+        }
+      ],
+      "use_stub": false
+    },
+    {
+      "source_id": "rec-05",
+      "clip": "clip-05.mp4",
+      "ok": true,
+      "error": null,
+      "frames_processed": 60,
+      "faces_detected": 60,
+      "quality_rejected": 0,
+      "observations": 60,
+      "decisions": 6,
+      "late_frames": 0,
+      "health": [
+        {
+          "source_id": "rec-05",
+          "ok": true,
+          "frames_emitted": 60,
+          "dropped_frames": 0,
+          "duplicates_skipped": 0,
+          "decode_errors": 0,
+          "message": "ok"
+        }
+      ],
+      "use_stub": false
+    },
+    {
+      "source_id": "rec-06",
+      "clip": "clip-06.mp4",
+      "ok": true,
+      "error": null,
+      "frames_processed": 60,
+      "faces_detected": 60,
+      "quality_rejected": 0,
+      "observations": 60,
+      "decisions": 6,
+      "late_frames": 0,
+      "health": [
+        {
+          "source_id": "rec-06",
+          "ok": true,
+          "frames_emitted": 60,
+          "dropped_frames": 0,
+          "duplicates_skipped": 0,
+          "decode_errors": 0,
+          "message": "ok"
+        }
+      ],
+      "use_stub": false
+    }
+  ],
+  "notes": [
+    "One process, one pipeline per source; detector and embedder sessions shared.",
+    "Gallery is empty; decisions exercise uncalibrated review path only.",
+    "Clips are read from disk and paced to wall time, not a live camera/RTSP feed."
+  ]
+}

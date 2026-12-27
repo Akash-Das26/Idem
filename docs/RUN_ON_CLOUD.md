@@ -67,7 +67,7 @@ Not evidence: synthetic 112x112 random crops, no real faces, no accuracy meaning
 | Calibration review | Review full-run validation-fitted threshold 0.377642 and margin 0.08; name an approver (D-05); decide on per-profile calibration next |
 | Open-set threshold/margin | Review unknown-probe FAR 60.53% at the verification threshold and 23.57% uncertain decisions before any candidate-search use |
 | INT8 quantization | Only after a gate pass; measure FNMR delta <= 1% and size <= 15 MB |
-| 30-minute soak | Run once Stage-1 data/model decisions settle |
+| 30-minute soak | Full-model 30-minute run is not done; 60 s smoke runs of `scripts/soak_test.py` passed locally (RSS +0.07% stub, +0.22% ONNX synthetic frames). Run `--minutes 30 --backend onnx` once Stage-1 data/model decisions settle |
 
 ## Colab CPU verification run (2026-12-19)
 
@@ -80,7 +80,7 @@ Notebook: `notebooks/idem_colab_eval.ipynb`. Recorded output: `eval/results/cola
 | Install from clean clone | PASS |
 | `scripts/fetch_models.py` | PASS: both SHA256 hashes verified |
 | `ruff check`, `ruff format --check`, `mypy`, `scripts/check_docs.py` | PASS |
-| `pytest` | PASS: exit 0; 122 tests passed at that run (now 155) |
+| `pytest` | PASS: exit 0; 122 tests passed at that run (now 212) |
 | `make demo`, `make demo-multi` | PASS: stub outputs labelled not evidence |
 | `scripts/run_scenarios.py` | PASS: 5/5 injected anomalies matched, recall 1.0, 0 false alerts |
 | `scripts/run_eval.py --synthetic-demo` | PASS: FMR/FNMR 0.0, rank-1/5 1.0 (not evidence) |

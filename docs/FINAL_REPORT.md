@@ -21,14 +21,14 @@ A modular, CPU-first multi-view face re-identification engine under `src/idem/`:
 | `anomaly` | Rules AN-01..AN-05 with exclusion gate, explanations, review status; source health monitor |
 | `pipeline` | Multi-source orchestration, per-source IoU tracking, quality-weighted aggregation, non-transitive cross-source linking, CLI |
 | `storage` | SQLite WAL store, Fernet-encrypted templates, SHA256 hash-chained audit log, reviews, retention purge |
-| `api` | FastAPI with source/reviewer/admin tokens and audit logging |
+| `api` | FastAPI with source/reviewer/admin tokens, HMAC-SHA256 source payload signing with rotation/replay window, and audit logging |
 | `evaluation` | Seeded identity-disjoint splits, pairs, FMR/FNMR/ROC/DET/rank-k/DIR@FAR with bootstrap CI, calibration, degradations, synthetic anomaly scenarios, run bundles, face evaluation runner, sanity checks, SVG plots/REPORT.md writer |
 | `telemetry` | Stage timers, percentiles, RSS |
 | Dashboard | Streamlit review/audit view |
 
 Tooling added for the evaluation instructions: `scripts/run_face_eval.py` (full Stage-1 run), `scripts/ingest_consented.py` and `scripts/delete_consented.py` (consented-set encryption/deletion), `docs/CONSENT_TEMPLATE.md`, and a resumable MobileFaceNet + ArcFace training script/notebook (`scripts/finetune_mobilefacenet.py`, `notebooks/idem_finetune_colab.ipynb`; scratch by default with optional licence-screened pretrained init; blocked on real data, only a synthetic CPU smoke test was run).
 
-Docs: `docs/PROGRESS.md`, `docs/decisions.md`, `docs/MODEL_CARD.md`, `docs/API.md`, `docs/SECURITY.md`, `docs/PRIVACY_AND_RETENTION.md`, `docs/DATASET_TERMS.md`, `docs/RUN_ON_CLOUD.md`, plus updated planning docs 00–14. Hostel path C is design-only in `docs/12_hostel_biometric_design.md`.
+Docs: `docs/PROGRESS.md`, `docs/decisions.md`, `docs/MODEL_CARD.md`, `docs/API.md`, `docs/SECURITY.md`, `docs/PRIVACY_AND_RETENTION.md`, `docs/DATASET_TERMS.md`, `docs/RUN_ON_CLOUD.md`, plus updated planning docs 00–15. Hostel path C is design-only in `docs/12_hostel_biometric_design.md`.
 
 ## 2. Models, versions, checksums, licenses
 
@@ -50,17 +50,17 @@ Stage-1 development run `full10177-v1`: full CelebA aligned images (`img_align_c
 | Open-set rank-1 | >= 90% on quality-passing probes | **89.18%** (22,796 known probes, 1,205 gallery identities); rank-5 92.80%; DIR@FAR=1e-3 8.89%; **unknown-probe FAR at frozen threshold 60.53% (1,790/2,957)** | **FAIL** (unknown FAR warning) |
 | Latency p95, CPU | <= 80 ms/face detect-to-decision | 28.181 ms p95 (p50 23.521 ms; 200 faces, spawned single-process probe, 2 ORT threads) | PASS |
 | Matching at 10k gallery | <= 5 ms | p50 0.018 ms, p95 0.02 ms (`eval/results/bench/bench.json`) | PASS |
-| Throughput 6 sources @ 4 fps | CPU < 70%, RAM < 800 MB | Single-process capacity estimate 41.30 faces/s vs 24 required (full extraction 51.23 images/s with 14 workers; excludes tracking/DB/network); isolated probe peak RSS 488.30 MB; sustained live-stream CPU not measured | PASS (estimate; sustained not measured) |
+| Throughput 6 sources @ 4 fps | CPU < 70%, RAM < 800 MB | Single-process capacity estimate 41.30 faces/s vs 24 required (full extraction 51.23 images/s with 14 workers; excludes tracking/DB/network); isolated probe peak RSS 488.30 MB; short 15 s live run on 6 recorded synthetic clips @ 4 fps (Windows 11, 16 logical cores, ONNX, not accuracy evidence): 24.18 frames/s, 360 faces, 0 late/errors, CPU 18.36% of machine (293.79% of one core), peak RSS 433.93 MB (`eval/results/live-stream/live_cpu.json`) | PASS estimate + short live run; 30-min soak NOT RUN |
 | Model footprint FP32 | <= 40 MB | 38.929 MB (0.233 + 38.696) | PASS |
 | Detection and quality stats | Report failures and rejection | Detection failures 138/202,599 (0.068%; test 19/30,082 = 0.063%); quality rejection 0.185% overall, 0.170% test; test quality-passing 99.83% | REPORTED |
 | INT8 footprint/accuracy | <= 15 MB; FNMR drop <= 1% abs | Not produced (needs a gate pass and separate quantisation run) | NOT STARTED |
 | Robustness slices | Per-slice report, none omitted | Full run skipped; subset archive has 8 synthetic slices, 7 flagged weak (gaussian_blur 28.45% FNMR, occlusion 29.08%, motion_blur 19.47% FNMR + 1.65% FMR, downscale_0.5 15.22%, brightness_contrast 14.80%, rotate_10 13.33%, perspective 12.60%); jpeg_q25 15.97% not flagged | REPORTED / weak (subset only) |
 | Fairness slices | Per-attribute report; >1.5x overall flagged | Full run: 40 attributes; 10 flags across 9 groups (coarse labels; e.g. Blurry FMR 0.516%, Blurry FNMR 21.87%, Receding_Hairline FMR 0.207%) | REPORTED (indicative only) |
 | Sanity checks (Section 5) | All applicable checks pass | 7 passed, 0 failed, 1 skipped (LFW: official site unreachable, terms unclear) | PASS (1 skipped) |
-| Stability 30-min soak | No crash; RSS growth <= 10% | Not run; 6-source synthetic stub run functional | NOT MEASURED |
+| Stability 30-min soak | No crash; RSS growth <= 10% | Full 30-min run not run; 60 s smoke runs passed with 0 errors (ONNX synthetic frames RSS +0.22%, 0 faces; stub RSS +0.07%) | NOT MEASURED (full gate) |
 | Anomaly layer | Recall >= 90%; benign false-alert <= 5% | Synthetic scenario: recall 1.0 (5/5), false-alert rate 0.0 (0/5) | PASS (synthetic scenario) |
 | Calibration | Fit on validation only; test touched once | Thresholds fit on 5,973 genuine / 5,969 impostor val pairs; test opened once; frozen threshold 0.377642; margin 0.08 | PASS (procedure) |
-| Security | Encrypted templates, audit chain verifies, no raw frames, tests pass | 155 pytest tests pass; tamper tests pass; no raw frames by default | PASS |
+| Security | Encrypted templates, audit chain verifies, no raw frames, tests pass | 212 pytest tests pass; tamper and source-signing tests pass; no raw frames by default; TLS templates not tested against a live proxy | PASS |
 
 Decision-level stats (all 28,877 non-gallery test images through the 1:N policy): match 64.65% (18,670; precision 98.03%, 18,302 correct), no_match 11.60% (3,351), uncertain 23.57% (6,805), insufficient_quality 0.18% (51). Unknown probes through the policy: 6,035 total; 257 matched (4.26%), 3,357 uncertain (55.63%), 2,416 no_match (40.03%), 5 insufficient (0.08%). Error analysis: 4 false matches and 630 false non-matches at the frozen threshold (all no quality flag). Sanity parity vs OpenCV: cosine 0.9999991; embedding determinism max diff 0.0; shuffled-label FNMR 0.996 / FMR 0.0035.
 
@@ -99,6 +99,7 @@ Synthetic multi-source scenario (`scripts/run_scenarios.py`): injected AN-01 (cr
 - Fernet-encrypted templates at rest (`IDEM_TEMPLATE_KEY` from env, never in repo); tests prove ciphertext on disk and deletion completeness.
 - SHA256 hash-chained append-only audit log; tamper detection tests pass; reviews and admin actions are logged.
 - Role tokens from env for source/reviewer/admin; consent gate enforced for enrollment.
+- Source observation posts require HMAC-SHA256 headers over method, path, timestamp and exact body, with multi-key rotation, timestamp skew limit and in-memory replay window; missing/invalid configuration blocks startup. Design, rotation steps and untested TLS reverse-proxy templates: `docs/15_source_signing_and_tls.md`. Per-source key binding and a shared multi-process replay store remain TO CONFIRM.
 - Raw frames and face crops are not persisted by default; logs contain IDs/scores only.
 - Retention purge implemented with configurable days; recent-observation store is TTL in memory.
 - Consented-set tooling encrypts images with a separate key (`IDEM_CONSENT_KEY`) and records deletions without image bytes.
@@ -111,12 +112,12 @@ Synthetic multi-source scenario (`scripts/run_scenarios.py`): injected AN-01 (cr
 4. **LFW sanity skipped** due to unreachable official site and unclear terms (D-27); no LFW number is reported.
 5. **Quality gate is heuristic and uncalibrated** (A-10); it rejected 0.170% of test images and missed all 630 false non-matches (all had no quality flag).
 6. **Robustness and fairness are weak/indicative:** subset robustness has 7/8 weak synthetic slices; full-run fairness has 10 flags across 9 coarse attribute groups; no real condition or demographic claim.
-7. **No 30-minute soak test, no INT8 quantization, no live-stream CPU measurement.** Throughput is a single-process estimate.
+7. **No 30-minute full-model soak test and no INT8 quantization.** A 15 s live-stream CPU run on 6 synthetic recorded clips (4 fps each, ONNX, Windows 11 16 logical cores) measured 24.18 frames/s, 0 late frames/errors, 18.36% of machine CPU (293.79% of one core) and 433.93 MB peak RSS; it is performance-only, not accuracy evidence, and not the 30-minute gate. 60 s soak smoke runs passed with 0 errors (RSS +0.07% stub, +0.22% ONNX synthetic frames). Throughput estimates remain single-process estimates.
 8. **No liveness/anti-spoof**; hostel path is design-only and not implemented.
-9. **Source payload signing, key management and TLS deployment are not implemented**; tokens are env-based and suitable for local prototype use only.
+9. **Source payload signing is implemented, but TLS deployment is only a guide and key management is minimal**: `POST /v1/observations` requires HMAC-SHA256 headers with rotation, skew and replay windows; the TLS reverse-proxy templates in `docs/15_source_signing_and_tls.md` were not tested against a live proxy; tokens and keys are env-based, the replay window is per process, and keys do not bind to a specific `source_id`. Treat deployment as prototype-only until those items and the privacy review are complete.
 10. **Cross-source linking threshold `t_link` is null** until calibration; linking is off by default.
 11. **Drone adapter** works on recorded files only; no live flight features and none will be added.
-12. **Dependency vulnerability scan** should be rerun in CI (`pip-audit`); pinned versions are current as of this date.
+12. **Dependency vulnerability scan** runs in CI (`pip-audit`) with one documented ignore: CVE-2026-137940 in Pillow 13.0.0 has no fixed PyPI release and Idem does not use `ImageMath` (D-34); rerun when Pillow 13.1.0+ is available.
 
 ## 8. How to run
 
@@ -125,7 +126,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt && pip install -e . --no-deps
 python scripts/fetch_models.py
 
-make test          # 155 tests
+make test          # 212 tests
 make lint          # ruff
 make typecheck     # mypy --strict
 make demo          # stub demo (labelled not evidence)
@@ -183,7 +184,7 @@ python -m idem.pipeline.cli demo --source <clip.mp4> --backend onnx \
 Train a new embedder on a cloud GPU (blocked until owner approval; scratch by default, optional `--init-weights`): `notebooks/idem_finetune_colab.ipynb` or `scripts/finetune_mobilefacenet.py --help`; see `docs/RUN_ON_CLOUD.md`.
 
 ## 9. Compute used
-GPU hours: **0**. Local Stage-1 evaluation ran on CPU on 2026-12-19/20. The full run processed 202,599 images at 51.23 images/s (3,954.881 s extraction with 14 workers), then completed metrics, fairness, latency/RAM probe and report/plots in 86.3 s from saved faces; the earlier subset archive processed 39,632 images (862 s with 10 workers) and includes 8 synthetic robustness slices. A clean-clone verification run also ran on a free Colab CPU runtime (2 vCPU, Intel Xeon @ 2.20 GHz, 12.67 GB RAM, Python 3.13.18) on 2026-12-19: lint, format, mypy, docs check, 122 tests at that time (now 155), both demos, synthetic scenario (5/5 recall) and synthetic harness passed. On that 2-vCPU runtime the measured detect-to-decision p95 was 89.33 ms and estimated capacity was 11.19 faces/s, so the 80 ms latency and 24 faces/s throughput targets are **not met on 2 vCPU**; matching @ 10k p95 was 0.637 ms (PASS) and RSS 231.86 MB (PASS). No GPU training job was run; it stays blocked on owner approval and local GPU/PyTorch availability. Details: `docs/RUN_ON_CLOUD.md`; output: `eval/results/colab/bench.json`.
+GPU hours: **0**. Local Stage-1 evaluation ran on CPU on 2026-12-19/20. The full run processed 202,599 images at 51.23 images/s (3,954.881 s extraction with 14 workers), then completed metrics, fairness, latency/RAM probe and report/plots in 86.3 s from saved faces; the earlier subset archive processed 39,632 images (862 s with 10 workers) and includes 8 synthetic robustness slices. A clean-clone verification run also ran on a free Colab CPU runtime (2 vCPU, Intel Xeon @ 2.20 GHz, 12.67 GB RAM, Python 3.13.18) on 2026-12-19: lint, format, mypy, docs check, 122 tests at that time (now 212), both demos, synthetic scenario (5/5 recall) and synthetic harness passed. On that 2-vCPU runtime the measured detect-to-decision p95 was 89.33 ms and estimated capacity was 11.19 faces/s, so the 80 ms latency and 24 faces/s throughput targets are **not met on 2 vCPU**; matching @ 10k p95 was 0.637 ms (PASS) and RSS 231.86 MB (PASS). No GPU training job was run; it stays blocked on owner approval and local GPU/PyTorch availability. Details: `docs/RUN_ON_CLOUD.md`; output: `eval/results/colab/bench.json`.
 
 ## 10. Next steps
 1. Review `eval/results/celeba-full10177-v1/REPORT.md` and `docs/MODEL_CARD.md`; do not deploy the failing baseline.
@@ -191,4 +192,4 @@ GPU hours: **0**. Local Stage-1 evaluation ran on CPU on 2026-12-19/20. The full
 3. Decide on LFW (terms unclear, D-27) and on obtaining unaligned in-the-wild CelebA originals (the full aligned identity set is now measured).
 4. Review calibration (threshold 0.377642, margin 0.08), name an approver for D-05 targets, and review open-set unknown-probe FAR 60.53% before any candidate-search use.
 5. Stage-2 condition testing and fairness slices with consented data after legal/privacy review, using the consent template and deletion script.
-6. After a gate pass: INT8 quantization (FNMR delta <= 1 pt, size <= 15 MB), 30-minute soak test, live-stream CPU measurement, and `pip-audit`.
+6. After a gate pass: INT8 quantization (FNMR delta <= 1 pt, size <= 15 MB) and the 30-minute full-model soak test (`scripts/soak_test.py --minutes 30 --backend onnx`).

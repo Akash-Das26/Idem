@@ -10,7 +10,7 @@
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Akash-Das26/Idem/ci.yml?branch=main&style=for-the-badge&label=ci&labelColor=070b17)](https://github.com/Akash-Das26/Idem/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11--3.13-22d3ee?style=for-the-badge&labelColor=070b17)
-![Tests](https://img.shields.io/badge/tests-155%20passing-34d399?style=for-the-badge&labelColor=070b17)
+![Tests](https://img.shields.io/badge/tests-212%20passing-34d399?style=for-the-badge&labelColor=070b17)
 ![License](https://img.shields.io/badge/license-Idem%20Group%20License-f472b6?style=for-the-badge&labelColor=070b17)
 ![Status](https://img.shields.io/badge/status-prototype%20%C2%B7%20FNMR%20gate%20miss-f87171?style=for-the-badge&labelColor=070b17)
 ![Runtime](https://img.shields.io/badge/runtime-ONNX%20Runtime%20CPU-a78bfa?style=for-the-badge&labelColor=070b17)
@@ -40,7 +40,7 @@
 | Throughput estimate (single process) | **41.30 faces/s** | 🟢 **PASS estimate** — target ≥ 24 faces/s |
 | Sanity checks | **7 pass · 0 fail · 1 skipped (LFW)** | 🟢 **PASS** (1 skipped) |
 | Robustness / fairness slices | Full run: fairness 10 flags (9 groups); robustness skipped · subset archive: 7 of 8 weak | 🟡 reported |
-| Tests / security scan | **155 tests pass** · bandit 0 medium/high · pip-audit 0 known vulns | 🟢 **PASS** |
+| Tests / security scan | **212 tests pass** · bandit 0 medium/high · pip-audit 1 documented ignore (CVE-2026-137940, Pillow) | 🟢 **PASS** |
 
 > 🎨 **About the hero image:** it is procedural futuristic artwork generated for this README. It is **illustrative, not evidence**. Every chart below is rendered from the committed result JSON files or real evaluation plots.
 
@@ -267,7 +267,7 @@ A separate anomaly layer watches sequences across sources, flags conflicts for *
 | Demand for 6 sources @ 4 fps | 24.00 faces/s | One face per frame assumption |
 | Estimated capacity (benchmark stage sum) | 34.62 faces/s | `1000 / (detect_p95 + embed_p95)`; excludes tracking and I/O |
 | Estimated capacity (Stage-1 probe) | 41.30 faces/s | Single-process estimate; full extraction 51.23 images/s with 14 workers (3,954.881 s) |
-| Estimated headroom | +44% (benchmark) / +72% (Stage-1) | Estimates only; sustained live-stream CPU was **not measured** |
+| Estimated headroom | +44% (benchmark) / +72% (Stage-1) | Estimates only; see the short live-stream measurement below |
 
 <details>
 <summary><b>📈 Raw stage latency and DET plots (actual run)</b></summary>
@@ -278,7 +278,11 @@ A separate anomaly layer watches sequences across sources, flags conflicts for *
 </div>
 </details>
 
-**Cloud CPU verification (Colab).** A clean clone was installed and verified on a free Colab CPU runtime (2 vCPU Intel Xeon @ 2.20 GHz, 12.67 GB RAM, Python 3.13.18) on 2026-12-19: lint, format, mypy, docs check, tests (122 at that run; 155 now), both stub demos, the synthetic anomaly scenario (5/5 recall) and the synthetic harness all passed. Efficiency on that 2-vCPU runtime: matching @ 10k p95 **0.637 ms** (PASS) and RSS **231.86 MB** (PASS), but detect → decision p95 **89.33 ms** and estimated capacity **11.19 faces/s** do **not** meet the 80 ms and 24 faces/s targets. Reproduce with [notebooks/idem_colab_eval.ipynb](notebooks/idem_colab_eval.ipynb); recorded output: [eval/results/colab/bench.json](eval/results/colab/bench.json).
+**Short live-stream CPU measurement (Phase 5.2, synthetic clips — performance only, not accuracy evidence).** Recorded 2026-12-27 on Windows 11, 16 logical cores, Python 3.12.4, ONNX Runtime CPU: 6 recorded synthetic clips (generated non-real portrait, gitignored) played by `RealtimePacedAdapter` at 4 fps per source for 15 s, one pipeline per source in one process with shared detector/embedder sessions, 360 frames / 360 faces detected / 36 decisions. Wall 14.886 s (24.18 frames/s), 0 late frames, 0 errors; process CPU 43.734 s = **18.36% of the 16-core machine (293.79% of one core)**; RSS 168.29 → 313.47 MB, peak **433.93 MB**. Gate target is CPU < 70% without a stated denominator and RAM < 800 MB; this short run passes RAM and is below 70% of the machine, but it is not the 30-minute full-model soak. Source: [eval/results/live-stream/live_cpu.json](eval/results/live-stream/live_cpu.json) and [eval/results/live-stream/README.md](eval/results/live-stream/README.md).
+
+**Soak smoke runs (Phase 5.3).** `scripts/soak_test.py` ran for 60 s on 2026-12-27 with 0 errors and 0 unhealthy sources: ONNX synthetic frames RSS 172.39 → 172.77 MB (+0.22%, 0 faces detected) and stub RSS 94.81 → 94.88 MB (+0.07%). Both are labelled not evidence; the 30-minute full-model soak gate was **not run**. Sources: [eval/results/soak/README.md](eval/results/soak/README.md).
+
+**Cloud CPU verification (Colab).** A clean clone was installed and verified on a free Colab CPU runtime (2 vCPU Intel Xeon @ 2.20 GHz, 12.67 GB RAM, Python 3.13.18) on 2026-12-19: lint, format, mypy, docs check, tests (122 at that run; 212 now), both stub demos, the synthetic anomaly scenario (5/5 recall) and the synthetic harness all passed. Efficiency on that 2-vCPU runtime: matching @ 10k p95 **0.637 ms** (PASS) and RSS **231.86 MB** (PASS), but detect → decision p95 **89.33 ms** and estimated capacity **11.19 faces/s** do **not** meet the 80 ms and 24 faces/s targets. Reproduce with [notebooks/idem_colab_eval.ipynb](notebooks/idem_colab_eval.ipynb); recorded output: [eval/results/colab/bench.json](eval/results/colab/bench.json).
 
 ---
 
@@ -324,6 +328,7 @@ Hashes and source URLs are pinned in [models/MODELS.lock](models/MODELS.lock) an
 | Template encryption | Fernet-encrypted 128-d templates in SQLite WAL; key read from `IDEM_TEMPLATE_KEY` environment variable |
 | Audit integrity | SHA256 hash-chained audit log; `verify_audit_chain()` detects edits, and tamper tests cover it |
 | API roles | Bearer tokens for source, reviewer and admin roles; missing or wrong role returns 401/403; tokens come from environment only |
+| Source signing & TLS | `POST /v1/observations` requires `X-Idem-Key-Id`, `X-Idem-Timestamp` and `X-Idem-Signature` (HMAC-SHA256 over method, path, timestamp, exact body); multiple keys for rotation, timestamp skew limit, replay window; API refuses to start without configured keys. TLS reverse-proxy templates are in `docs/15_source_signing_and_tls.md` (not tested against a live proxy) |
 | Data minimisation | No raw frames stored by default; retention purge supported; enrollment is consent-gated |
 | Repo hygiene | `.gitignore` blocks face media, databases, `.onnx` weights and `.env`; no secrets or face data committed |
 | Human review | Anomaly queue with review notes; no automated consequence from a face match alone |
@@ -331,7 +336,7 @@ Hashes and source URLs are pinned in [models/MODELS.lock](models/MODELS.lock) an
 
 Details: [docs/SECURITY.md](docs/SECURITY.md) · [docs/PRIVACY_AND_RETENTION.md](docs/PRIVACY_AND_RETENTION.md) · [docs/API.md](docs/API.md).
 
-**Deep-scan hardening:** expired tracks emit before eviction; failed sources flush their tracks before the next source starts; per-source duplicate/drop counters drive health; SHA1 uses `usedforsecurity=False`; model download enforces HTTPS and verifies SHA256 before replacing a model file; SQL uses fixed clauses with bound params; SVG plots emit valid XML without duplicate attributes; gallery/API enrollment rejects empty, ragged or mixed-dimension embeddings; template encryption and decryption reject empty/non-finite arrays; encryption failure leaves old templates intact; gallery enroll/delete and anomaly reviews write their audit row in the same transaction; no-match decisions do not store the top candidate as a matched identity; malformed non-ASCII bearer tokens return 403, not 500; consent ingestion pre-checks duplicate bytes before writing ciphertext and rejects the repository root as output; deletion requires every supplied selector; failed-source health is isolated; retention days reject negative values; bandit reports **0 High / 0 Medium**; pip-audit reports **no known vulnerabilities**; **155 tests pass** (ruff, format, mypy and docs check pass).
+**Deep-scan hardening:** expired tracks emit before eviction; failed sources flush their tracks before the next source starts; per-source duplicate/drop counters drive health; SHA1 uses `usedforsecurity=False`; model download enforces HTTPS and verifies SHA256 before replacing a model file; SQL uses fixed clauses with bound params; SVG plots emit valid XML without duplicate attributes; gallery/API enrollment rejects empty, ragged or mixed-dimension embeddings; template encryption and decryption reject empty/non-finite arrays; encryption failure leaves old templates intact; gallery enroll/delete and anomaly reviews write their audit row in the same transaction; no-match decisions do not store the top candidate as a matched identity; malformed non-ASCII bearer tokens return 403, not 500; consent ingestion pre-checks duplicate bytes before writing ciphertext and rejects the repository root as output; deletion requires every supplied selector; failed-source health is isolated; retention days reject negative values; source signing with key rotation, timestamp skew and replay windows is enforced and fails closed on missing keys; stub decisions no longer enter the recent-observation store; bandit reports **0 High / 0 Medium**; pip-audit reports **1 documented ignored CVE** (CVE-2026-137940 in Pillow 13.0.0; no fixed PyPI release; ImageMath unused); **212 tests pass** (ruff, format, mypy and docs check pass).
 
 ---
 
@@ -381,6 +386,8 @@ make check                              # ruff + mypy + pytest + docs check
 make demo                               # stub demo, labelled "not evidence"
 make demo-multi                         # 6 simulated sources with stub models
 make bench                              # CPU benchmark → eval/results/bench/bench.json
+python scripts/measure_live_cpu.py --clips-dir data/live_stream/clips --synthetic-clips  # short live CPU measurement
+python scripts/soak_test.py --minutes 1 --backend onnx                                # short soak smoke
 ```
 
 Run real models on approved local media:
@@ -414,7 +421,7 @@ On Colab or Kaggle CPU, open [notebooks/idem_colab_eval.ipynb](notebooks/idem_co
 Without a calibration file, thresholds stay null and the system returns `uncertain` with reason `uncalibrated`. It never emits `match` without calibration.
 
 ```bash
-make api          # FastAPI server; set IDEM_SOURCE_TOKEN, IDEM_REVIEWER_TOKEN, IDEM_ADMIN_TOKEN
+make api          # FastAPI server; set IDEM_SOURCE_TOKEN, IDEM_REVIEWER_TOKEN, IDEM_ADMIN_TOKEN, IDEM_SOURCE_SIGNING_KEYS
 make dashboard    # Streamlit dashboard (IDEM_DB_PATH, IDEM_TEMPLATE_KEY)
 make check-docs   # verify doc IDs, links, paths and schema sync
 .venv/bin/python scripts/make_readme_assets.py   # regenerate README charts from recorded results
@@ -431,16 +438,16 @@ make check-docs   # verify doc IDs, links, paths and schema sync
 | Latency p95 (detect → decision) | ≤ 80 ms per face | 28.18 ms full-run probe · 28.88 ms benchmark · 89.33 ms on 2-vCPU Colab | 🟢 **PASS** on target CPU |
 | Matching @ 10k gallery | ≤ 5 ms | p50 0.018 ms · p95 0.020 ms | 🟢 **PASS** |
 | Model footprint (FP32) | ≤ 40 MB | 38.929 MB | 🟢 **PASS** |
-| Throughput 6 sources × 4 fps | 24 faces/s required; sustained CPU < 70%; RAM < 800 MB | 41.30 faces/s full-run estimate · 34.62 benchmark estimate · RSS 488.30 MB probe (isolated child) · sustained live CPU not measured | 🟢 **PASS estimate** / sustained **NOT MEASURED** |
+| Throughput 6 sources × 4 fps | 24 faces/s required; sustained CPU < 70%; RAM < 800 MB | 41.30 faces/s full-run estimate · 34.62 benchmark estimate · RSS 488.30 MB probe (isolated child) · short 15 s live run (6 synthetic clips @ 4 fps): 18.36% of 16-core machine (293.79% of one core), RSS peak 433.93 MB, 24.18 frames/s, 0 late/errors | 🟢 **PASS estimate + short live run** / 30-min soak **NOT RUN** |
 | Detection failure / quality rejection | Report both | 0.068% detection failure (138/202,599; test 0.063%) · 0.185% quality rejection overall (0.170% test) | 🟣 **REPORTED** |
 | Robustness slices | Per-slice report, none omitted | Subset archive only (full run skipped robustness): 8 synthetic slices; 7 flagged weak (gaussian_blur 28.45%, occlusion 29.08%, motion_blur 19.47%, downscale_0.5 15.22%, brightness_contrast 14.80%, rotate_10 13.33%, perspective 12.60%) | 🟡 **REPORTED / weak** |
 | Fairness slices | Per-attribute report; >1.5x flagged | 40 attributes; 10 flags across 9 groups (coarse labels; full run) | 🟡 **REPORTED** (indicative) |
 | Sanity checks (Section 5) | All applicable pass | 7 pass · 0 fail · 1 skipped (LFW) | 🟢 **PASS** (1 skipped) |
 | Calibration procedure | Fit on validation only; test touched once | Thresholds fit on val pairs only; frozen threshold 0.377642; margin 0.08 | 🟢 **PASS** |
-| Security and privacy | Tamper and role tests pass | 155 tests pass · audit chain verifies · bandit 0 medium/high · pip-audit 0 known vulns | 🟢 **PASS** |
+| Security and privacy | Tamper and role tests pass | 212 tests pass · audit chain verifies · source signing tests pass · bandit 0 medium/high · pip-audit 1 documented ignore | 🟢 **PASS** |
 | Anomaly layer (synthetic) | Recall ≥ 0.90 · false alerts ≤ 0.05 | 1.00 / 0.00 | 🟢 **PASS** (synthetic) |
 | INT8 quantisation | ≤ 15 MB · FNMR drop ≤ 1 pt | Not produced | ⚪ **NOT STARTED** |
-| Stability 30-minute soak | RSS growth ≤ 10% | Not run | ⚪ **NOT MEASURED** |
+| Stability 30-minute soak | RSS growth ≤ 10% | 60 s smoke runs passed with 0 errors (RSS +0.07% stub, +0.22% ONNX synthetic frames); 30-min full-model soak not run | ⚪ **NOT MEASURED** (full gate) |
 
 Stage-1 numbers cover the full 10,177-identity CelebA aligned dataset; robustness slices remain on the 2,000-identity subset archive ([docs/DATASET_TERMS.md](docs/DATASET_TERMS.md) records the non-commercial research terms). Unaligned originals, LFW sanity benchmark (skipped; terms unclear), consented-set evaluation and GPU fine-tune remain open owner decisions. The baseline fails two accuracy gates and must not be deployed.
 
@@ -449,7 +456,7 @@ Stage-1 numbers cover the full 10,177-identity CelebA aligned dataset; robustnes
 ## 🗺️ // REPO MAP
 
 ```text
-docs/                       Design docs 00–14, decisions, model cards, progress, final report
+docs/                       Design docs 00–15, decisions, model cards, progress, final report
 docs/assets/readme/         README visuals: futuristic hero, dashboards, charts, artwork, dashboard screenshot
 notebooks/                  idem_colab_eval.ipynb (clean-clone Colab CPU checks) · idem_finetune_colab.ipynb (resumable GPU training, scratch or pretrained init; BLOCKED_ON_USER)
 configs/                    default.yaml, sources.yaml, zones.yaml, model_versions.yaml
@@ -457,7 +464,8 @@ models/MODELS.lock          Pinned model URLs, SHA256 hashes and licenses (weigh
 schemas/observation.schema.json
 scripts/                    fetch_models.py, check_docs.py, make_splits.py, run_eval.py, run_face_eval.py,
                             ingest_consented.py, delete_consented.py, finetune_mobilefacenet.py (blocked),
-                            run_scenarios.py, bench.py, make_readme_assets.py, make_readme_visuals.py
+                            run_scenarios.py, bench.py, make_readme_assets.py, make_readme_visuals.py,
+                            measure_live_cpu.py, soak_test.py, make_demo_stream_clips.py
 src/idem/
   common/                   Config, errors, time, logging, observation model, decision policy
   ingestion/                File/folder, video, recorded-drone, synthetic adapters
@@ -470,12 +478,12 @@ src/idem/
   anomaly/                  Rules AN-01..AN-05 and source health monitor
   pipeline/                 Orchestration, IoU tracker, enrollment, CLI, factory
   storage/                  SQLite repo, encrypted templates, audit hash chain, retention
-  api/                      FastAPI app with role tokens
+  api/                      FastAPI app with role tokens and HMAC source signing
   telemetry/                Stage timers, percentiles, RSS
   evaluation/               Splits, pairs, metrics, calibration, degradations, scenarios,
                             face runner, sanity checks, report/plot writer
 dashboard/app.py            Streamlit audit dashboard
-eval/                       Evaluation README, split files, recorded results (bench, colab, synthetic, scenarios,
+eval/                       Evaluation README, split files, recorded results (bench, colab, synthetic, scenarios, live-stream, soak,
                             celeba-full10177-v1 and celeba-subset2000-v1 reports/metrics/plots)
 tests/                      Unit, contract, property, integration, failure and security tests
 ```
@@ -489,14 +497,15 @@ Key references: [docs/00_project_charter.md](docs/00_project_charter.md) · [doc
 | Area | Status | Next gate |
 |---|---|---|
 | CPU pipeline (S1–S6) | Done | Keep green in CI |
-| Unit, contract, property, failure, security tests | Done — 155 passing | Add tests with new behaviour |
+| Unit, contract, property, failure, security tests | Done — 212 passing | Add tests with new behaviour |
 | Local benchmark and synthetic scenario | Done and recorded | Re-run on hardware changes |
 | Real-face Stage-1 evaluation (full CelebA aligned set) | **Done — two accuracy gates missed**: FNMR 10.23% vs ≤ 5%; open-set rank-1 89.18% vs ≥ 90% | Review [REPORT.md](eval/results/celeba-full10177-v1/REPORT.md); unaligned originals not run |
 | Training remedy (MobileFaceNet + ArcFace) | Script and notebook ready (scratch by default; optional licence-screened pretrained init; resume fixed); **BLOCKED_ON_USER** (approval + GPU) | Approve GPU run on Colab/Kaggle T4; log attempt and re-evaluate on frozen split |
 | Detector / per-profile calibration remedies | Not attempted yet | Try SCRFD or detector input settings and camera/drone profile calibration before training |
 | LFW sanity benchmark | **Skipped** — official site unreachable, terms unclear | Owner decision on whether to include |
 | Calibration on real validation pairs | Full run: validation-fitted threshold 0.377642, margin 0.08 | Review calibration and open-set unknown FAR 60.53%; name approver (D-05) |
-| 30-minute soak test | Not run | Measure RSS growth and stability after model decisions |
+| 30-minute soak test | Short 60 s script smoke runs passed; 30-min full-model soak not run | Run full-model soak after accuracy gates pass |
+| Source payload signing and TLS | HMAC signing, rotation, replay window implemented; TLS guide added (templates not tested) | Configure keys/TLS; decide shared replay store and per-source key binding |
 | INT8 quantisation | Not started | Only after gate pass: footprint ≤ 15 MB; FNMR drop ≤ 1 pt |
 | Robustness and fairness slices | Subset robustness 7/8 weak; full-run fairness 10 flags (9 groups) | Real-condition and consented demographic validation |
 | Consented-set pilot and deletion workflow | Tooling ready (`ingest_consented.py`, `delete_consented.py`, consent template) | Complete privacy review and collect consented data |

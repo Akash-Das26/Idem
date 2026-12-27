@@ -6,8 +6,9 @@ downstream pipeline sees only normalized Frames and Observations.
 
 from __future__ import annotations
 
+import math
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Literal
@@ -16,7 +17,7 @@ import cv2
 
 from idem.common.time import effective_time, utcnow
 from idem.common.types import Frame, SourceHealth
-from idem.ingestion.base import frame_hash
+from idem.ingestion.base import InputAdapter, frame_hash
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 
@@ -208,6 +209,46 @@ class DroneRecordedAdapter(VideoFileAdapter):
     def __init__(self, source_id: str, path: str | Path, **kwargs: object) -> None:
         kwargs.setdefault("source_type", "drone")
         super().__init__(source_id, path, **kwargs)  # type: ignore[arg-type]
+
+
+class RealtimePacedAdapter:
+    """Play a recorded adapter at its nominal frame rate in wall time.
+
+    Wraps any InputAdapter. Frame i is released at start + i / fps. If the
+    consumer falls behind, late frames are counted and released immediately.
+    """
+
+    def __init__(
+        self,
+        adapter: InputAdapter,
+        fps: float,
+        *,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        if not math.isfinite(fps) or fps <= 0:
+            raise ValueError("fps must be a positive finite number")
+        self.adapter = adapter
+        self.source_id = adapter.source_id
+        self.source_type = adapter.source_type
+        self.fps = float(fps)
+        self._clock = clock
+        self._sleep = sleep
+        self.late_frames = 0
+
+    def frames(self) -> Iterator[Frame]:
+        start = self._clock()
+        for index, frame in enumerate(self.adapter.frames()):
+            due = start + index / self.fps
+            delay = due - self._clock()
+            if delay > 0:
+                self._sleep(delay)
+            elif index > 0:
+                self.late_frames += 1
+            yield frame
+
+    def health(self) -> SourceHealth:
+        return self.adapter.health()
 
 
 def nearby_duplicate(previous_hash: str | None, current_hash: str) -> bool:

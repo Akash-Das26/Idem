@@ -1,4 +1,4 @@
-.PHONY: install install-dev lint format typecheck test check check-docs audit demo demo-multi fetch-models bench api dashboard clean
+.PHONY: install install-dev lint format typecheck test check check-docs audit demo demo-multi fetch-models bench measure-live soak api dashboard clean
 
 PYTHON ?= python
 VENV ?= .venv/bin/python
@@ -46,6 +46,12 @@ demo-multi:
 
 bench:
 	$(PYTHON) scripts/bench.py
+
+measure-live:
+	$(PYTHON) scripts/measure_live_cpu.py
+
+soak:
+	$(PYTHON) scripts/soak_test.py
 
 api:
 	$(PYTHON) -m uvicorn idem.api.app:create_app --factory --host 127.0.0.1 --port 8000

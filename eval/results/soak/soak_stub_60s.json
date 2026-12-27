@@ -1,0 +1,86 @@
+{
+  "measurement": "soak_test",
+  "backend": "stub",
+  "not_evidence": true,
+  "evidence_label": "not evidence (stub models)",
+  "hardware": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "processor": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+    "python": "3.12.4",
+    "cpu_count": 16
+  },
+  "config_version": "cfg-0.1.0",
+  "model_version": "stub-0.0.0",
+  "duration_requested_s": 60.0,
+  "duration_actual_s": 60.016,
+  "stopped_by_max_iterations": false,
+  "sources": 6,
+  "fps": 4.0,
+  "frames_per_source_iteration": 8,
+  "sample_interval_s": 10.0,
+  "rss_start_mb": 94.81,
+  "rss_end_mb": 94.88,
+  "rss_growth_pct": 0.07,
+  "rss_growth_limit_pct": 10.0,
+  "rss_peak_mb": 95.89,
+  "samples": [
+    {
+      "t_s": 0.0,
+      "rss_mb": 90.18,
+      "label": "initial"
+    },
+    {
+      "t_s": 0.094,
+      "rss_mb": 94.81,
+      "label": "baseline"
+    },
+    {
+      "t_s": 10.094,
+      "rss_mb": 94.95,
+      "label": "interval"
+    },
+    {
+      "t_s": 20.094,
+      "rss_mb": 94.95,
+      "label": "interval"
+    },
+    {
+      "t_s": 30.11,
+      "rss_mb": 94.95,
+      "label": "interval"
+    },
+    {
+      "t_s": 40.125,
+      "rss_mb": 94.95,
+      "label": "interval"
+    },
+    {
+      "t_s": 50.157,
+      "rss_mb": 94.95,
+      "label": "interval"
+    },
+    {
+      "t_s": 60.016,
+      "rss_mb": 94.88,
+      "label": "end"
+    }
+  ],
+  "totals": {
+    "iterations": 970,
+    "frames_processed": 46560,
+    "faces_detected": 46560,
+    "observations": 46560,
+    "decisions": 5820,
+    "anomalies": 0,
+    "errors": 0,
+    "unhealthy_sources": 0
+  },
+  "error_messages": [],
+  "passed": true,
+  "notes": [
+    "Synthetic frames only; no personal data.",
+    "RSS growth is measured from the sample after the first iteration.",
+    "Short runs are smoke checks, not the unapproved 30-minute full-model gate."
+  ]
+}

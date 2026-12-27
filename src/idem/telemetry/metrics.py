@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 import time
 from collections.abc import Iterator
@@ -54,10 +55,21 @@ def rss_mb() -> float:
     POSIX: ru_maxrss (KiB). Windows: PeakWorkingSetSize from psapi.
     """
     if sys.platform == "win32":
-        return _windows_rss_mb()
+        return _windows_rss_mb(peak=True)
     import resource
 
     return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
+
+
+def current_rss_mb() -> float:
+    """Current resident set size in MB (WorkingSetSize on Windows, VmRSS on Linux)."""
+    if sys.platform == "win32":
+        return _windows_rss_mb(peak=False)
+    try:
+        pages = int(open("/proc/self/statm", encoding="utf-8").read().split()[1])
+        return pages * os.sysconf("SC_PAGE_SIZE") / (1024.0 * 1024.0)
+    except (OSError, ValueError, IndexError):
+        return rss_mb()
 
 
 def children_rss_mb() -> float:
@@ -69,7 +81,7 @@ def children_rss_mb() -> float:
     return resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024.0
 
 
-def _windows_rss_mb() -> float:
+def _windows_rss_mb(*, peak: bool) -> float:
     import ctypes
     from ctypes import wintypes
 
@@ -99,4 +111,5 @@ def _windows_rss_mb() -> float:
     ok = psapi.GetProcessMemoryInfo(ctypes.c_void_p(handle), ctypes.byref(counters), counters.cb)
     if not ok:
         return 0.0
-    return float(counters.PeakWorkingSetSize) / (1024.0 * 1024.0)
+    value = counters.PeakWorkingSetSize if peak else counters.WorkingSetSize
+    return float(value) / (1024.0 * 1024.0)

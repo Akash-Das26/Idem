@@ -39,5 +39,5 @@ Status as of 2026-12-20. `docs/PROGRESS.md` is the source of truth.
 | M3 Evaluation loop | Done with gate misses — full CelebA aligned run `full10177-v1`: FNMR@FMR=1e-3 10.23% (target <= 5%) and open-set rank-1 89.18% (target >= 90%) FAIL; no model approved for deployment |
 | M4 Multi-camera | Done (prototype) — 6 source specs, shared gallery, IoU tracking, source health; cross-source linking off (`matching.cross_source.t_link` is null) |
 | M5 Drone adapter | Done for recorded footage only — no live flight; controlled authorised footage test not done |
-| M6 Anomaly layer | Done (synthetic scenario only) — AN-01..AN-05, review queue, API role tokens, encrypted storage, audit chain; 30-minute soak not run |
+| M6 Anomaly layer | Done (synthetic scenario only) — AN-01..AN-05, review queue, API role tokens with HMAC source signing, encrypted storage, audit chain; live CPU measured on synthetic clips, short soak smoke passed, 30-minute full-model soak and TLS proxy validation not run |
 | M7 Hostel pilot | Design only (`docs/12_hostel_biometric_design.md`); not implemented; needs legal/privacy review |
