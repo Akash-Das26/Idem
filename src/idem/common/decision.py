@@ -16,6 +16,7 @@ from idem.common.errors import ConfigError
 
 EPS = 1e-9
 PrimaryOutcome = Literal["match", "no_match", "uncertain", "insufficient_quality"]
+LINK_EVIDENCE_LEVELS = ("development", "consented", "target_domain")
 
 
 def _is_finite_number(value: Any) -> bool:
@@ -71,6 +72,80 @@ class PolicyConfig:
             calibration_id=mapping["calibration_id"],
             dataset_hash=mapping["dataset_hash"],
             low_quality_mode=mapping.get("low_quality_mode", "warn"),
+        )
+
+
+@dataclass(frozen=True)
+class LinkCalibration:
+    """Cross-source linking calibration with its own provenance.
+
+    Separate from the gallery threshold policy: linking uses cosine similarity
+    between observations from different sources and has its own threshold,
+    dataset hash, split hash, model version and evidence level.
+    """
+
+    t_link: float
+    calibration_id: str
+    dataset_hash: str
+    split_hash: str
+    model_version: str
+    evidence_level: str
+    target_false_link_rate: float = 1e-3
+
+    def __post_init__(self) -> None:
+        if not _is_finite_number(self.t_link) or not (-1.0 <= self.t_link <= 1.0):
+            raise ConfigError("t_link must be finite and in [-1, 1]", "config_invalid", "t_link")
+        for name in (
+            "calibration_id",
+            "dataset_hash",
+            "split_hash",
+            "model_version",
+        ):
+            value = getattr(self, name)
+            if not isinstance(value, str) or not value.strip():
+                raise ConfigError(f"{name} must be a non-empty string", "config_invalid", name)
+        if self.evidence_level not in LINK_EVIDENCE_LEVELS:
+            raise ConfigError(
+                f"evidence_level must be one of {', '.join(LINK_EVIDENCE_LEVELS)}",
+                "config_invalid",
+                "evidence_level",
+            )
+        if not _is_finite_number(self.target_false_link_rate) or not (
+            0.0 < self.target_false_link_rate < 1.0
+        ):
+            raise ConfigError(
+                "target_false_link_rate must be in (0, 1)",
+                "config_invalid",
+                "target_false_link_rate",
+            )
+
+    @classmethod
+    def from_mapping(cls, mapping: dict[str, Any] | None) -> LinkCalibration:
+        if mapping is None:
+            raise ConfigError("link calibration is missing", "config_missing")
+        if not isinstance(mapping, dict):
+            raise ConfigError("link calibration must be a mapping", "config_invalid")
+        required = (
+            "t_link",
+            "calibration_id",
+            "dataset_hash",
+            "split_hash",
+            "model_version",
+            "evidence_level",
+        )
+        for key in required:
+            if key not in mapping or mapping[key] is None:
+                raise ConfigError(
+                    f"link calibration field is missing: {key}", "config_missing", key
+                )
+        return cls(
+            t_link=mapping["t_link"],
+            calibration_id=mapping["calibration_id"],
+            dataset_hash=mapping["dataset_hash"],
+            split_hash=mapping["split_hash"],
+            model_version=mapping["model_version"],
+            evidence_level=mapping["evidence_level"],
+            target_false_link_rate=mapping.get("target_false_link_rate", 1e-3),
         )
 
 

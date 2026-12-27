@@ -479,6 +479,12 @@ def _error_analysis(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--images-dir", required=True)
+    parser.add_argument("--config", default=None, help="optional config YAML override")
+    parser.add_argument(
+        "--validation-only",
+        action="store_true",
+        help="evaluate validation split only; do not create or score test pairs",
+    )
     parser.add_argument("--identities", default=None, help="image_id identity text file")
     parser.add_argument("--attributes", default=None, help="CelebA-style attributes CSV")
     parser.add_argument("--dataset", default="celeba")
@@ -514,7 +520,12 @@ def main(argv: list[str] | None = None) -> int:
             )
 
     started_at = time.perf_counter()
-    cfg = load_config()
+    config_path: Path | None = None
+    if args.config:
+        config_path = Path(args.config)
+        if not config_path.is_absolute():
+            config_path = ROOT / config_path
+    cfg = load_config(config_path) if config_path else load_config()
     run_id = args.run_id or time.strftime("%Y%m%d-%H%M%S")
     out = Path(args.out)
     if not out.is_absolute():
@@ -535,6 +546,8 @@ def main(argv: list[str] | None = None) -> int:
 
     # ---------- data selection / extraction ----------
     subset_note = "full dataset"
+    pre_splits: dict[str, str] | None = None
+    full_id_map: dict[str, str] | None = None
     if args.faces_npz:
         faces = load_face_arrays(args.faces_npz)
         image_identity_map = {
@@ -551,6 +564,7 @@ def main(argv: list[str] | None = None) -> int:
         id_map = load_identity_map(identities_path)
         if not id_map:
             raise SystemExit(f"no identity rows found in {identities_path}")
+        full_id_map = id_map
         all_identities = sorted(set(id_map.values()))
         chosen_identities = set(all_identities)
         if args.max_identities and args.max_identities < len(all_identities):
@@ -559,6 +573,14 @@ def main(argv: list[str] | None = None) -> int:
             subset_note = (
                 f"subset of {len(chosen_identities)}/{len(all_identities)} identities "
                 f"(seed {args.seed + 99}); not the full CelebA benchmark"
+            )
+        if args.validation_only:
+            pre_splits = make_splits(all_identities, seed=args.seed)
+            val_identities = {i for i, s in pre_splits.items() if s == "val"}
+            chosen_identities &= val_identities
+            subset_note += (
+                f"; validation-only extraction of {len(chosen_identities)} val identities "
+                "(test identities not extracted)"
             )
         items = [
             (image_id, identity)
@@ -577,6 +599,7 @@ def main(argv: list[str] | None = None) -> int:
             workers=args.workers,
             ort_threads=args.ort_threads,
             progress=True,
+            config_path=config_path,
         )
         save_face_arrays(work_dir, faces)
         faces["stats"]["workers"] = args.workers
@@ -593,7 +616,12 @@ def main(argv: list[str] | None = None) -> int:
         flush=True,
     )
 
-    identities = sorted(set(image_identity_map.values()))
+    if pre_splits is not None:
+        splits = pre_splits
+        identities = sorted(set(full_id_map.values())) if full_id_map else []
+    else:
+        identities = sorted(set(image_identity_map.values()))
+        splits = make_splits(identities, seed=args.seed)
     emb_map: dict[str, np.ndarray] = {}
     emb_arr = faces["embeddings"]
     for index, emb_index in enumerate(faces["embedding_index"].tolist()):
@@ -603,7 +631,6 @@ def main(argv: list[str] | None = None) -> int:
     quality_state_map = {image_id: info["quality_state"] for image_id, info in meta.items()}
 
     # ---------- splits / pairs ----------
-    splits = make_splits(identities, seed=args.seed)
     splits_dir = ROOT / "eval" / "splits"
     splits_dir.mkdir(parents=True, exist_ok=True)
     splits_path = splits_dir / f"{args.dataset}_{run_id}.splits.json"
@@ -634,29 +661,34 @@ def main(argv: list[str] | None = None) -> int:
         split="val",
         dataset=args.dataset,
     )
-    test_pairs = make_pairs(
-        {},
-        identity_to_ids_all,
-        test_ids,
-        n_genuine=args.n_genuine,
-        n_impostor=args.n_impostor,
-        seed=args.seed + 2,
-        split="test",
-        dataset=args.dataset,
-    )
     val_pairs_path = work_dir / "pairs_val.jsonl"
-    test_pairs_path = work_dir / "pairs_test.jsonl"
     write_pairs(val_pairs_path, val_pairs)
-    write_pairs(test_pairs_path, test_pairs)
-    pair_hashes = {"val": _pairs_hash(val_pairs_path), "test": _pairs_hash(test_pairs_path)}
+    pair_hashes: dict[str, str] = {"val": _pairs_hash(val_pairs_path)}
+    if args.validation_only:
+        test_pairs: list[dict[str, Any]] = []
+        test_pairs_path = work_dir / "pairs_test_NOT_CREATED_FOR_VALIDATION_ONLY.jsonl"
+    else:
+        test_pairs = make_pairs(
+            {},
+            identity_to_ids_all,
+            test_ids,
+            n_genuine=args.n_genuine,
+            n_impostor=args.n_impostor,
+            seed=args.seed + 2,
+            split="test",
+            dataset=args.dataset,
+        )
+        test_pairs_path = work_dir / "pairs_test.jsonl"
+        write_pairs(test_pairs_path, test_pairs)
+        pair_hashes["test"] = _pairs_hash(test_pairs_path)
     subset_note += (
         f"; splits: {len(train_ids)}/{len(val_ids)}/{len(test_ids)} identities train/val/test"
     )
 
-    dataset_hash = _dataset_hash(image_identity_map)
+    dataset_hash = _dataset_hash(full_id_map or image_identity_map)
 
     val_rows = _score_pair_rows(val_pairs, emb_map)
-    test_rows = _score_pair_rows(test_pairs, emb_map)
+    test_rows = [] if args.validation_only else _score_pair_rows(test_pairs, emb_map)
     val_present = _present(val_rows)
     test_present = _present(test_rows)
     val_genuine = _subset(val_present, 1)
@@ -706,6 +738,213 @@ def main(argv: list[str] | None = None) -> int:
     write_calibration(out / "calibration.json", primary_cal)
     threshold = float(primary_cal["threshold"])
     _write_json(out / "calibrations.json", calibrations)
+
+    if args.validation_only:
+        val_targets: dict[str, Any] = {}
+        for key, cal in calibrations.items():
+            t = float(cal["threshold"])
+            val_targets[key] = {
+                "threshold": t,
+                "calibration_id": cal["calibration_id"],
+                "all_pairs": _verification_view(_effective(val_rows), t, args.seed),
+                "quality_passing": _verification_view(val_present, t, args.seed),
+            }
+        val_verification = {
+            "targets": val_targets,
+            "pair_counts": {
+                "val": {
+                    "total": len(val_pairs),
+                    "genuine": len(_subset(val_rows, 1)),
+                    "impostor": len(_subset(val_rows, 0)),
+                    "quality_passing_genuine": len(val_genuine),
+                    "quality_passing_impostor": len(val_impostor),
+                }
+            },
+            "missing_pairs": {
+                "genuine": sum(1 for r in _subset(val_rows, 1) if not r["present"]),
+                "impostor": sum(1 for r in _subset(val_rows, 0) if not r["present"]),
+            },
+            "roc": {
+                "all_pairs": roc_summary(
+                    [r["score"] for r in _subset(_effective(val_rows), 1)],
+                    [r["score"] for r in _subset(_effective(val_rows), 0)],
+                ),
+                "quality_passing": roc_summary(
+                    [r["score"] for r in _subset(val_present, 1)],
+                    [r["score"] for r in _subset(val_present, 0)],
+                ),
+            },
+        }
+        state_list = [str(s) for s in faces["quality_state"].tolist()]
+        detected_list = [int(v) for v in faces["detected"].tolist()]
+        index_list = [int(v) for v in faces["embedding_index"].tolist()]
+        overall_q = _quality_stats(state_list, detected_list, embedding_index=index_list)
+        overall_q["identities"] = len(identities)
+        val_set = set(val_ids)
+        val_states: list[str] = []
+        val_detected: list[int] = []
+        val_index: list[int] = []
+        for i, image_id in enumerate(faces["image_ids"].tolist()):
+            if image_identity_map.get(str(image_id)) in val_set:
+                val_states.append(state_list[i])
+                val_detected.append(detected_list[i])
+                val_index.append(index_list[i])
+        val_q = _quality_stats(val_states, val_detected, embedding_index=val_index)
+        val_q["identities"] = len(val_ids)
+        vals_emb_groups = _group_embedded(image_identity_map, emb_map, val_ids)
+        vals_emb_ids = sorted(vals_emb_groups)
+        if len(vals_emb_ids) < 2:
+            raise SystemExit(
+                "not enough quality-passing validation identities for open-set evaluation"
+            )
+        v_open = build_gallery_probes(
+            emb_map,
+            vals_emb_groups,
+            vals_emb_ids,
+            gallery_per_identity=1,
+            seed=args.seed + 3,
+            n_gallery_identities=max(1, int(len(vals_emb_ids) * 0.8)),
+        )
+        v_open_eval = evaluate_gallery_probes(v_open["gallery"], v_open["probes"], emb_map, k=5)
+        v_known = [p for p in v_open_eval["probes"] if p["known"]]
+        v_unknown = [p for p in v_open_eval["probes"] if not p["known"]]
+        v_rank = rank_k_accuracy(v_known, k_values=(1, 5))
+        v_accept = sum(1 for p in v_unknown if p["best_score"] >= threshold - 1e-9)
+        v_open_set = {
+            "gallery_identities": v_open_eval["gallery_size"],
+            "known_probes": len(v_known),
+            "unknown_probes": len(v_unknown),
+            "rank": v_rank,
+            "unknown_false_accept_count": v_accept,
+            "unknown_false_accept_rate_at_threshold": (
+                v_accept / len(v_unknown) if v_unknown else 0.0
+            ),
+            "dir_at_far": dir_at_far(
+                [
+                    {
+                        "identity": p["identity"],
+                        "best_identity": p["best_identity"],
+                        "best_score": p["best_score"],
+                    }
+                    for p in v_known
+                ],
+                [p["best_score"] for p in v_unknown],
+                targets=(1e-2, 1e-3, 1e-4),
+            ),
+        }
+        val_items = [
+            (image_id, identity)
+            for image_id, identity in sorted(image_identity_map.items())
+            if splits.get(identity) == "val"
+        ]
+        rng = random.Random(args.seed + 7)
+        probe_items = rng.sample(val_items, min(args.bench_sample, len(val_items)))
+        with ProcessPoolExecutor(max_workers=1, mp_context=mp.get_context("spawn")) as pool:
+            probe = pool.submit(
+                latency_probe,
+                images_dir,
+                probe_items,
+                profile_name=args.profile,
+                ort_threads=args.latency_threads,
+                config_path=config_path,
+            ).result()
+        probe_embedded = [
+            r for r in probe["records"] if r["quality_state"] in ("usable", "low_quality")
+        ]
+        probe_rows = probe_embedded or probe["records"]
+        val_latency_raw: dict[str, list[float]] = {
+            "detect_ms": [float(r["detect_ms"]) for r in probe_rows],
+            "quality_ms": [float(r["quality_ms"]) for r in probe_rows],
+            "align_ms": [float(r["align_ms"]) for r in probe_rows],
+            "embed_ms": [float(r["embed_ms"]) for r in probe_rows],
+        }
+        val_latency_raw["total_ms"] = [
+            val_latency_raw["detect_ms"][i]
+            + val_latency_raw["quality_ms"][i]
+            + val_latency_raw["align_ms"][i]
+            + val_latency_raw["embed_ms"][i]
+            for i in range(len(probe_rows))
+        ]
+        val_latency = {stage: percentile_stats(values) for stage, values in val_latency_raw.items()}
+        model_files = [
+            cfg.resolve(cfg.paths.models_dir) / cfg.detector.model,
+            cfg.resolve(cfg.paths.models_dir) / cfg.embedder.model,
+        ]
+        model_size_mb = round(
+            sum(p.stat().st_size for p in model_files if p.exists()) / 1_000_000, 3
+        )
+        extraction_stats = dict(faces.get("stats", {}))
+        extraction_stats.setdefault("workers", args.workers)
+        extraction_stats.setdefault("ort_threads", args.ort_threads)
+        val_run_metadata = {
+            "run_id": run_id,
+            "created_at": utcnow().isoformat(),
+            "git_commit": git_commit(),
+            "hardware": hardware_info(),
+            "config_hash": config_hash(cfg),
+            "config_path": str(config_path) if config_path else None,
+            "model_versions": {
+                "detector": cfg.detector.model_version,
+                "embedder": cfg.embedder.model_version,
+                "quality_gate": "quality-0.1.0",
+                "normalizer": "align-112@0.1.0",
+            },
+            "split_hash": s_hash,
+            "pair_hashes": pair_hashes,
+            "dataset_hash": dataset_hash,
+            "seed": args.seed,
+            "target_fmr": args.target_fmr,
+            "splits_path": str(splits_path.relative_to(ROOT)),
+            "validation_only": True,
+            "test_split_evaluated": False,
+        }
+        val_metrics: dict[str, Any] = {
+            "run_id": run_id,
+            "dataset": args.dataset,
+            "not_evidence": False,
+            "validation_only": True,
+            "test_split_evaluated": False,
+            "evidence_label": (
+                "validation-only comparison run; test split pairs/metadata not evaluated"
+            ),
+            "note": (
+                "Validation-only run: test pairs were not created and no test metrics, gates, "
+                "robustness, fairness or test sanity checks were computed."
+            ),
+            "subset_note": subset_note,
+            "calibration": primary_cal,
+            "calibrations": calibrations,
+            "verification": val_verification,
+            "detection": {"overall": overall_q, "val": val_q},
+            "open_set": v_open_set,
+            "latency": val_latency,
+            "resources": {
+                "rss_mb_main": probe["rss_mb"],
+                "rss_mb_children": round(children_rss_mb(), 2),
+                "rss_mb_gate": max(float(probe["rss_mb"]), float(children_rss_mb())),
+                "model_size_mb": model_size_mb,
+                "extraction": extraction_stats,
+                "latency_probe": {
+                    "n_sample": len(probe["records"]),
+                    "n_embedded": len(probe_embedded),
+                    "ort_threads": args.latency_threads,
+                    "note": "validation-only probe in a spawned child process",
+                },
+            },
+            "run_metadata": val_run_metadata,
+        }
+        _write_json(out / "validation_metrics.json", val_metrics)
+        elapsed = time.perf_counter() - started_at
+        primary_view = val_targets[primary_key]["quality_passing"]
+        print(
+            f"[validation-only] val FMR={100 * primary_view['fmr']:.3f}% "
+            f"FNMR={100 * primary_view['fnmr']:.2f}% "
+            f"rank-1={100 * v_rank['rank_1']:.2f}% latency_p95="
+            f"{val_latency['total_ms'].get('p95', 'n/a')} ms",
+            flush=True,
+        )
+        print(f"[done] validation-only run {run_id} in {elapsed:.1f} s -> {out}", flush=True)
+        return 0
 
     # ---------- verification on test ----------
     verification_targets: dict[str, Any] = {}
@@ -895,6 +1134,7 @@ def main(argv: list[str] | None = None) -> int:
             probe_items,
             profile_name=args.profile,
             ort_threads=args.latency_threads,
+            config_path=config_path,
         ).result()
     probe_embedded = [
         r for r in probe["records"] if r["quality_state"] in ("usable", "low_quality")
@@ -1040,12 +1280,14 @@ def main(argv: list[str] | None = None) -> int:
         emb_map,
         profile_name=args.profile,
         ort_threads=2,
+        config_path=config_path,
     )
     sanity["preprocessing_parity"] = preprocessing_parity_check(
         images_dir,
         probe_items[:10],
         profile_name=args.profile,
         ort_threads=2,
+        config_path=config_path,
     )
     sanity["lfw_sanity"] = lfw_sanity_status(False)
     write_sanity(out / "sanity_checks.json", sanity)

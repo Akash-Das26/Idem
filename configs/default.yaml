@@ -56,6 +56,11 @@ matching:
     low_quality_mode: warn   # warn (A-07 option A) or uncertain (option B)
   cross_source:
     t_link: null             # null => uncalibrated (no automatic link)
+    calibration_id: null     # linking calibration provenance; separate from gallery
+    dataset_hash: null
+    split_hash: null
+    model_version: null
+    evidence_level: null      # development | consented | target_domain
     window_minutes: 30
 
 anomaly:

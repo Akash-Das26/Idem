@@ -18,9 +18,9 @@
 </div>
 
 > ### 🚨 REALITY CHECK // 2026-12-27
-> **This is a verified CPU prototype, not a deployed face-recognition product.** Stage-1 evaluation now covers the **full 10,177-identity CelebA aligned dataset** (202,599 images). The YuNet + SFace baseline **misses two accuracy gates**: FNMR@FMR=1e-3 = **10.23%** against a target of ≤ 5%, and open-set rank-1 is **89.18%** against a target of ≥ 90%. Unknown-probe FAR is **60.53%** (flagged warning). Latency, RAM, footprint and throughput targets PASS on the target CPU. Robustness slices were run only on the 2,000-identity subset archive (7 of 8 weak); LFW sanity was **skipped** (terms unclear); unaligned originals were **not run**; GPU training (scratch by default, optional licence-screened pretrained init) is **BLOCKED_ON_USER** (owner approval + GPU). No model is approved for deployment. **Work-plan engineering hardening is complete for Phases 0, 1, 2 and 5** (gate/docs hygiene, resume-safe training script, source signing with key rotation and TLS guide, short live-stream CPU measurement and soak tooling); Phases 3, 4, 6 and 7 stay blocked on the owner inputs and approvals listed in [docs/PROGRESS.md](docs/PROGRESS.md).
+> **This is a verified CPU prototype, not a deployed face-recognition product.** Stage-1 evaluation now covers the **full 10,177-identity CelebA aligned dataset** (202,599 images). The YuNet + SFace baseline **misses two accuracy gates**: FNMR@FMR=1e-3 = **10.23%** against a target of ≤ 5%, and open-set rank-1 is **89.18%** against a target of ≥ 90%. Unknown-probe FAR is **60.53%** (flagged warning). Latency, RAM, footprint and throughput targets PASS on the target CPU. Robustness slices were run only on the 2,000-identity subset archive (7 of 8 weak); LFW sanity was **skipped** (terms unclear); unaligned originals were **not run**; GPU training (scratch by default, optional licence-screened pretrained init) is **BLOCKED_ON_USER** (owner approval + GPU). No model is approved for deployment. **Phases 0, 1, 2, 4 and 5 are complete** (notably gate/docs hygiene, resume-safe training script, separate cross-source linking calibration/evaluation tooling with linking off by default, source signing with key rotation and TLS guide, short live-stream CPU measurement and soak tooling). **Phase 3** now has an honest validation-only report: the full validation split gives FNMR@FMR=1e-3 **9.99%** FAIL and rank-1 **89.94%** FAIL, and cheap probes (SFace flip averaging 8.85%, GhostFaceNet 7.85%) also miss the gate; the test split was not re-evaluated. **Phase 6** (INT8 + 30-minute soak) stays blocked by its accuracy-gate precondition, and **Phase 7** has a prepared but unsigned checklist (`docs/16_people_legal_checklist.md`). Owner approvals still needed for GPU training, LFW, consented multi-source data and named legal/privacy/accuracy approvers; details in [docs/PROGRESS.md](docs/PROGRESS.md).
 
-**Source of truth:** [face_reidentification_vision_blueprint.pdf](face_reidentification_vision_blueprint.pdf) · **Progress:** [docs/PROGRESS.md](docs/PROGRESS.md) · **Full report:** [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md) · **Stage-1 full report:** [eval/results/celeba-full10177-v1/REPORT.md](eval/results/celeba-full10177-v1/REPORT.md) · **Subset archive:** [eval/results/celeba-subset2000-v1/REPORT.md](eval/results/celeba-subset2000-v1/REPORT.md)
+**Source of truth:** [face_reidentification_vision_blueprint.pdf](face_reidentification_vision_blueprint.pdf) · **Progress:** [docs/PROGRESS.md](docs/PROGRESS.md) · **Full report:** [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md) · **Stage-1 full report:** [eval/results/celeba-full10177-v1/REPORT.md](eval/results/celeba-full10177-v1/REPORT.md) · **Subset archive:** [eval/results/celeba-subset2000-v1/REPORT.md](eval/results/celeba-subset2000-v1/REPORT.md) · **Validation-only report:** [eval/results/celeba-valonly-v1/REPORT.md](eval/results/celeba-valonly-v1/REPORT.md)
 
 ---
 
@@ -40,8 +40,8 @@
 | Throughput estimate (single process) | **41.30 faces/s** | 🟢 **PASS estimate** — target ≥ 24 faces/s |
 | Sanity checks | **7 pass · 0 fail · 1 skipped (LFW)** | 🟢 **PASS** (1 skipped) |
 | Robustness / fairness slices | Full run: fairness 10 flags (9 groups); robustness skipped · subset archive: 7 of 8 weak | 🟡 reported |
-| Tests / security scan | **212 tests pass** · bandit 0 medium/high · pip-audit 1 documented ignore (CVE-2026-137940, Pillow) | 🟢 **PASS** |
-| Work-plan hardening (Phases 0, 1, 2, 5) | **Done** · CI green on Python 3.11/3.12/3.13 · source signing + rotation + TLS guide · live CPU + soak tooling recorded | 🟢 **DONE** (allowed scope) |
+| Tests / security scan | **223 tests pass** · bandit 0 medium/high · pip-audit 1 documented ignore (CVE-2026-137940, Pillow) | 🟢 **PASS** |
+| Work-plan hardening (Phases 0, 1, 2, 4, 5) | **Done** · CI green on Python 3.11/3.12/3.13 · source signing + rotation + TLS guide · live CPU + soak tooling recorded · linking calibration/evaluation tooling (linking off) | 🟢 **DONE** (allowed scope) |
 
 > 🎨 **About the hero image:** it is procedural futuristic artwork generated for this README. It is **illustrative, not evidence**. Every chart below is rendered from the committed result JSON files or real evaluation plots.
 
@@ -304,7 +304,7 @@ Hashes and source URLs are pinned in [models/MODELS.lock](models/MODELS.lock) an
 
 > **Theory drop // why not just add more thresholds?** The threshold sets the FMR/FNMR trade-off, but it cannot create separation between genuine and impostor score distributions. The test histogram shows overlap around the frozen threshold (0.372); the real remedy is a stronger embedding (train a new embedder or retrain from pretrained weights), better detector/alignment, or per-profile calibration — not a magic cutoff.
 
-**Next measured attempt:** GPU training of MobileFaceNet + ArcFace on the frozen split (Colab/Kaggle T4 with owner approval), log every attempt, and re-evaluate on the same held-out test set. Training starts from random weights by default (scratch, not a fine-tune); `--init-weights` can start from licence-screened pretrained weights. This local machine has no GPU, so GPU training remains blocked. Until then, no challenger is shown as a result.
+**Next measured attempt:** GPU training of MobileFaceNet + ArcFace on the frozen split (Colab/Kaggle T4 with owner approval), log every attempt, and re-evaluate on the same held-out test set. Training starts from random weights by default (scratch, not a fine-tune); `--init-weights` can start from licence-screened pretrained weights. This local machine has no GPU, so GPU training remains blocked. Validation-only Phase 3 work on 2026-12-27 confirmed the gap (val FNMR@1e-3 9.99%, rank-1 89.94%; see [eval/results/celeba-valonly-v1/REPORT.md](eval/results/celeba-valonly-v1/REPORT.md)); until a challenger passes, no test challenger is shown as a result.
 
 ---
 
@@ -337,7 +337,7 @@ Hashes and source URLs are pinned in [models/MODELS.lock](models/MODELS.lock) an
 
 Details: [docs/SECURITY.md](docs/SECURITY.md) · [docs/PRIVACY_AND_RETENTION.md](docs/PRIVACY_AND_RETENTION.md) · [docs/API.md](docs/API.md).
 
-**Deep-scan hardening:** expired tracks emit before eviction; failed sources flush their tracks before the next source starts; per-source duplicate/drop counters drive health; SHA1 uses `usedforsecurity=False`; model download enforces HTTPS and verifies SHA256 before replacing a model file; SQL uses fixed clauses with bound params; SVG plots emit valid XML without duplicate attributes; gallery/API enrollment rejects empty, ragged or mixed-dimension embeddings; template encryption and decryption reject empty/non-finite arrays; encryption failure leaves old templates intact; gallery enroll/delete and anomaly reviews write their audit row in the same transaction; no-match decisions do not store the top candidate as a matched identity; malformed non-ASCII bearer tokens return 403, not 500; consent ingestion pre-checks duplicate bytes before writing ciphertext and rejects the repository root as output; deletion requires every supplied selector; failed-source health is isolated; retention days reject negative values; source signing with key rotation, timestamp skew and replay windows is enforced and fails closed on missing keys; stub decisions no longer enter the recent-observation store; bandit reports **0 High / 0 Medium**; pip-audit reports **1 documented ignored CVE** (CVE-2026-137940 in Pillow 13.0.0; no fixed PyPI release; ImageMath unused); **212 tests pass** (ruff, format, mypy and docs check pass).
+**Deep-scan hardening:** expired tracks emit before eviction; failed sources flush their tracks before the next source starts; per-source duplicate/drop counters drive health; SHA1 uses `usedforsecurity=False`; model download enforces HTTPS and verifies SHA256 before replacing a model file; SQL uses fixed clauses with bound params; SVG plots emit valid XML without duplicate attributes; gallery/API enrollment rejects empty, ragged or mixed-dimension embeddings; template encryption and decryption reject empty/non-finite arrays; encryption failure leaves old templates intact; gallery enroll/delete and anomaly reviews write their audit row in the same transaction; no-match decisions do not store the top candidate as a matched identity; malformed non-ASCII bearer tokens return 403, not 500; consent ingestion pre-checks duplicate bytes before writing ciphertext and rejects the repository root as output; deletion requires every supplied selector; failed-source health is isolated; retention days reject negative values; source signing with key rotation, timestamp skew and replay windows is enforced and fails closed on missing keys; stub decisions no longer enter the recent-observation store; bandit reports **0 High / 0 Medium**; pip-audit reports **1 documented ignored CVE** (CVE-2026-137940 in Pillow 13.0.0; no fixed PyPI release; ImageMath unused); **223 tests pass** (ruff, format, mypy and docs check pass).
 
 ---
 
@@ -445,7 +445,7 @@ make check-docs   # verify doc IDs, links, paths and schema sync
 | Fairness slices | Per-attribute report; >1.5x flagged | 40 attributes; 10 flags across 9 groups (coarse labels; full run) | 🟡 **REPORTED** (indicative) |
 | Sanity checks (Section 5) | All applicable pass | 7 pass · 0 fail · 1 skipped (LFW) | 🟢 **PASS** (1 skipped) |
 | Calibration procedure | Fit on validation only; test touched once | Thresholds fit on val pairs only; frozen threshold 0.377642; margin 0.08 | 🟢 **PASS** |
-| Security and privacy | Tamper and role tests pass | 212 tests pass · audit chain verifies · source signing tests pass · bandit 0 medium/high · pip-audit 1 documented ignore | 🟢 **PASS** |
+| Security and privacy | Tamper and role tests pass | 223 tests pass · audit chain verifies · source signing tests pass · bandit 0 medium/high · pip-audit 1 documented ignore | 🟢 **PASS** |
 | Source payload signing | Signed posts, key rotation, replay protection | HMAC-SHA256 headers over method, path, timestamp and exact body; multiple keys for rotation; skew limit; replay window; fail-closed startup; 1 MiB body cap; unit and API tests pass; TLS guide templates not tested against a live proxy | 🟢 **PASS** |
 | Anomaly layer (synthetic) | Recall ≥ 0.90 · false alerts ≤ 0.05 | 1.00 / 0.00 | 🟢 **PASS** (synthetic) |
 | INT8 quantisation | ≤ 15 MB · FNMR drop ≤ 1 pt | Not produced | ⚪ **NOT STARTED** |
@@ -453,14 +453,14 @@ make check-docs   # verify doc IDs, links, paths and schema sync
 
 Stage-1 numbers cover the full 10,177-identity CelebA aligned dataset; robustness slices remain on the 2,000-identity subset archive ([docs/DATASET_TERMS.md](docs/DATASET_TERMS.md) records the non-commercial research terms). Unaligned originals, LFW sanity benchmark (skipped; terms unclear), consented-set evaluation and GPU fine-tune remain open owner decisions. The baseline fails two accuracy gates and must not be deployed.
 
-**Work-plan progress (2026-12-27):** Phases 0, 1, 2 and 5 are complete and pushed on `main`; CI passes on Python 3.11, 3.12 and 3.13. Phases 3, 4, 6 and 7 remain blocked or not approved (CelebA data not provided; GPU training, LFW and consented multi-source collection not approved; approver not named); details and next actions are in [docs/PROGRESS.md](docs/PROGRESS.md).
+**Work-plan progress (2026-12-27):** Phases 0, 1, 2, 4 and 5 are complete on `main`; CI passes on Python 3.11, 3.12 and 3.13. Phase 3 has an honest validation-only report (test split not re-evaluated): validation FNMR@FMR=1e-3 9.99% FAIL, rank-1 89.94% FAIL; no cheap option reached the gate, and GPU training/LFW remain blocked on approval. Phase 6 stays blocked by the accuracy-gate precondition; Phase 7 checklist `docs/16_people_legal_checklist.md` is prepared but unsigned; consented multi-source production calibration for Phase 4 is blocked on approved data (linking stays off). Details and next actions are in [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ---
 
 ## 🗺️ // REPO MAP
 
 ```text
-docs/                       Design docs 00–15, decisions, model cards, progress, final report
+docs/                       Design docs 00–16, decisions, model cards, progress, final report, people/legal checklist
 docs/assets/readme/         README visuals: futuristic hero, dashboards, charts, artwork, dashboard screenshot
 notebooks/                  idem_colab_eval.ipynb (clean-clone Colab CPU checks) · idem_finetune_colab.ipynb (resumable GPU training, scratch or pretrained init; BLOCKED_ON_USER)
 configs/                    default.yaml, sources.yaml, zones.yaml, model_versions.yaml
@@ -488,7 +488,7 @@ src/idem/
                             face runner, sanity checks, report/plot writer
 dashboard/app.py            Streamlit audit dashboard
 eval/                       Evaluation README, split files, recorded results (bench, colab, synthetic, scenarios, live-stream, soak,
-                            celeba-full10177-v1 and celeba-subset2000-v1 reports/metrics/plots)
+                            celeba-full10177-v1, celeba-valonly-v1 and celeba-subset2000-v1 reports/metrics/plots)
 tests/                      Unit, contract, property, integration, failure and security tests
 ```
 
@@ -501,21 +501,22 @@ Key references: [docs/00_project_charter.md](docs/00_project_charter.md) · [doc
 | Area | Status | Next gate |
 |---|---|---|
 | CPU pipeline (S1–S6) | Done | Keep green in CI |
-| Work-plan engineering hardening (Phases 0, 1, 2, 5) | **Done** — gate/docs hygiene, resume-safe training script with licence-checked pretrained init, HMAC source signing + rotation + TLS guide, live CPU measurement and soak script with recorded smoke runs | Phases 3, 4, 6, 7 blocked on owner inputs and approvals (see [docs/PROGRESS.md](docs/PROGRESS.md)) |
-| Unit, contract, property, failure, security tests | Done — 212 passing | Add tests with new behaviour |
+| Work-plan engineering hardening (Phases 0, 1, 2, 4, 5) | **Done** — gate/docs hygiene, resume-safe training script with licence-checked pretrained init, separate linking calibration/evaluation tooling with linking off, HMAC source signing + rotation + TLS guide, live CPU measurement and soak script with recorded smoke runs | Phase 3 honest validation report filed; Phases 6/7 and production linking calibration remain blocked on gates, approvals and signatures (see [docs/PROGRESS.md](docs/PROGRESS.md)) |
+| Unit, contract, property, failure, security tests | Done — 223 passing | Add tests with new behaviour |
 | Local benchmark and synthetic scenario | Done and recorded | Re-run on hardware changes |
 | Real-face Stage-1 evaluation (full CelebA aligned set) | **Done — two accuracy gates missed**: FNMR 10.23% vs ≤ 5%; open-set rank-1 89.18% vs ≥ 90% | Review [REPORT.md](eval/results/celeba-full10177-v1/REPORT.md); unaligned originals not run |
+| Phase 3 validation-only check (test split untouched) | **Done — gates still fail**: val FNMR@FMR=1e-3 9.99%, rank-1 89.94%; cheap probes SFace flip 8.85%, GhostFaceNet 7.85% FNMR; direct resize rejected | Review [validation report](eval/results/celeba-valonly-v1/REPORT.md); approve GPU training or model change before any test re-run |
 | Training remedy (MobileFaceNet + ArcFace) | Phase 2 done: script and notebook ready (scratch by default; optional licence-screened pretrained init; mid-epoch resume fixed; synthetic CPU smoke test recorded); **BLOCKED_ON_USER** (approval + GPU) | Approve GPU run on Colab/Kaggle T4; log attempt and re-evaluate on frozen split |
 | Detector / per-profile calibration remedies | Not attempted yet | Try SCRFD or detector input settings and camera/drone profile calibration before training |
 | LFW sanity benchmark | **Skipped** — official site unreachable, terms unclear | Owner decision on whether to include |
 | Calibration on real validation pairs | Full run: validation-fitted threshold 0.377642, margin 0.08 | Review calibration and open-set unknown FAR 60.53%; name approver (D-05) |
 | Live-stream CPU measurement | **Done (Phase 5.2)** — short 15 s run on 6 recorded synthetic clips @ 4 fps: 24.18 frames/s, 0 late/errors, 18.36% of 16-core machine CPU, peak RSS 433.93 MB (synthetic clips, performance only) | Re-run on approved recorded footage; full 30-min soak after gates |
-| 30-minute soak test | Script and RSS/error tracking added (Phase 5.3); 60 s smoke runs passed with 0 errors (RSS +0.07% stub, +0.22% ONNX synthetic frames); 30-min full-model soak not run | Run full-model soak after accuracy gates pass |
+| 30-minute soak test | Script and RSS/error tracking added (Phase 5.3); 60 s smoke runs passed with 0 errors (RSS +0.07% stub, +0.22% ONNX synthetic frames); 30-min full-model soak not run (Phase 6 blocked by accuracy gates) | Run full-model soak after accuracy gates pass |
 | Source payload signing and TLS | **Done (Phase 5.1)** — HMAC-SHA256 signing, key rotation, timestamp skew limit, replay window and fail-closed startup; TLS deployment guide added (templates not tested against a live proxy) | Configure keys/TLS; decide shared replay store and per-source key binding |
-| Cross-source linking calibration | Off — `t_link` stays null; Phase 4 is blocked on approved consented multi-source data | Collect consented multi-source data with approval; calibrate linking separately from the gallery threshold |
+| Cross-source linking calibration | **Phase 4 tooling done** — separate link provenance/calibration storage, false/missed link metrics, non-transitivity/time-window tests and AN-01 conflict test; linking stays off (`t_link: null`) | Collect approved consented multi-source data; fit and store a separate link calibration (development measures are not cross-camera evidence) |
 | INT8 quantisation | Not started | Only after gate pass: footprint ≤ 15 MB; FNMR drop ≤ 1 pt |
 | Robustness and fairness slices | Subset robustness 7/8 weak; full-run fairness 10 flags (9 groups) | Real-condition and consented demographic validation |
-| Consented-set pilot and deletion workflow | Tooling ready (`ingest_consented.py`, `delete_consented.py`, consent template) | Complete privacy review and collect consented data |
+| Consented-set pilot and deletion workflow | Tooling ready (`ingest_consented.py`, `delete_consented.py`, consent template); Phase 7 checklist prepared but unsigned (`docs/16_people_legal_checklist.md`) | Complete privacy/legal review and name approvers; collect consented data only after sign-off |
 | Hostel access verification | Design only | Separate consent, privacy and validation review |
 | Recorded drone adapter | Implemented for recorded footage | Controlled authorised footage test |
 

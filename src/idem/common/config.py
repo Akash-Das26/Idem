@@ -9,11 +9,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from idem.common.decision import LINK_EVIDENCE_LEVELS
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -110,8 +113,42 @@ class GalleryMatchingConfig(_Base):
 
 
 class CrossSourceConfig(_Base):
+    """Cross-source linking threshold and its own calibration provenance.
+
+    t_link stays null until calibration on allowed data. When t_link is set,
+    all provenance fields are required so a link can be traced to its data,
+    split, model and evidence level. The shipped default remains null.
+    """
+
     t_link: float | None = None
+    calibration_id: str | None = None
+    dataset_hash: str | None = None
+    split_hash: str | None = None
+    model_version: str | None = None
+    evidence_level: str | None = None
     window_minutes: float = 30.0
+
+    @model_validator(mode="after")
+    def _validate_link(self) -> CrossSourceConfig:
+        if not math.isfinite(self.window_minutes) or self.window_minutes <= 0:
+            raise ValueError("window_minutes must be finite and > 0")
+        if self.t_link is None:
+            return self
+        if not math.isfinite(self.t_link) or not (-1.0 <= self.t_link <= 1.0):
+            raise ValueError("t_link must be finite and in [-1, 1]")
+        for name in (
+            "calibration_id",
+            "dataset_hash",
+            "split_hash",
+            "model_version",
+            "evidence_level",
+        ):
+            value = getattr(self, name)
+            if value is None or not str(value).strip():
+                raise ValueError(f"t_link requires provenance field: {name}")
+        if self.evidence_level not in LINK_EVIDENCE_LEVELS:
+            raise ValueError(f"evidence_level must be one of {', '.join(LINK_EVIDENCE_LEVELS)}")
+        return self
 
 
 class MatchingConfig(_Base):

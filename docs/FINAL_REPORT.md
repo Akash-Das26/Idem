@@ -60,7 +60,7 @@ Stage-1 development run `full10177-v1`: full CelebA aligned images (`img_align_c
 | Stability 30-min soak | No crash; RSS growth <= 10% | Full 30-min run not run; 60 s smoke runs passed with 0 errors (ONNX synthetic frames RSS +0.22%, 0 faces; stub RSS +0.07%) | NOT MEASURED (full gate) |
 | Anomaly layer | Recall >= 90%; benign false-alert <= 5% | Synthetic scenario: recall 1.0 (5/5), false-alert rate 0.0 (0/5) | PASS (synthetic scenario) |
 | Calibration | Fit on validation only; test touched once | Thresholds fit on 5,973 genuine / 5,969 impostor val pairs; test opened once; frozen threshold 0.377642; margin 0.08 | PASS (procedure) |
-| Security | Encrypted templates, audit chain verifies, no raw frames, tests pass | 212 pytest tests pass; tamper and source-signing tests pass; no raw frames by default; TLS templates not tested against a live proxy | PASS |
+| Security | Encrypted templates, audit chain verifies, no raw frames, tests pass | 223 pytest tests pass; tamper and source-signing tests pass; no raw frames by default; TLS templates not tested against a live proxy | PASS |
 
 Decision-level stats (all 28,877 non-gallery test images through the 1:N policy): match 64.65% (18,670; precision 98.03%, 18,302 correct), no_match 11.60% (3,351), uncertain 23.57% (6,805), insufficient_quality 0.18% (51). Unknown probes through the policy: 6,035 total; 257 matched (4.26%), 3,357 uncertain (55.63%), 2,416 no_match (40.03%), 5 insufficient (0.08%). Error analysis: 4 false matches and 630 false non-matches at the frozen threshold (all no quality flag). Sanity parity vs OpenCV: cosine 0.9999991; embedding determinism max diff 0.0; shuffled-label FNMR 0.996 / FMR 0.0035.
 
@@ -126,7 +126,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt && pip install -e . --no-deps
 python scripts/fetch_models.py
 
-make test          # 212 tests
+make test          # 223 tests
 make lint          # ruff
 make typecheck     # mypy --strict
 make demo          # stub demo (labelled not evidence)

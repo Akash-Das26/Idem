@@ -1,6 +1,15 @@
 """Evaluation harness: splits, pairs, metrics, calibration, degradations, scenarios."""
 
-from idem.evaluation.calibration import CalibrationError, calibrate, roc_summary, write_calibration
+from idem.evaluation.calibration import (
+    CalibrationError,
+    calibrate,
+    calibrate_link,
+    load_link_calibration,
+    roc_summary,
+    write_calibration,
+    write_link_calibration,
+)
+from idem.evaluation.linking import evaluate_link_threshold, summarize_link_events
 from idem.evaluation.metrics import (
     anomaly_metrics,
     bootstrap_rate_ci,
@@ -29,12 +38,15 @@ __all__ = [
     "bootstrap_rate_ci",
     "build_gallery_probes",
     "calibrate",
+    "calibrate_link",
     "decision_summary",
     "dir_at_far",
     "evaluate_gallery_probes",
+    "evaluate_link_threshold",
     "fmr_at",
     "fmr_fnmr_with_ci",
     "fnmr_at",
+    "load_link_calibration",
     "make_pairs",
     "make_splits",
     "rank_k_accuracy",
@@ -44,8 +56,10 @@ __all__ = [
     "roc_summary",
     "score_pairs",
     "split_hash",
+    "summarize_link_events",
     "threshold_at_fmr",
     "write_calibration",
+    "write_link_calibration",
     "write_pairs",
     "write_splits",
 ]

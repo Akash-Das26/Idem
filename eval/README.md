@@ -9,6 +9,11 @@ EVALUATION RUN INSTRUCTIONS (sections 1–9).
   sanity checks → `metrics.json`, `run.json`, `REPORT.md`, SVG plots and
   `error_analysis.json` under eval/results/<run_id>/. Raw/extracted arrays stay
   under gitignored data/eval/<run_id>/.
+  `--validation-only` fits and reports validation metrics only: it extracts only
+  validation identities when an identity file is given, does not create test
+  pairs, does not compute test metrics, robustness, fairness or test sanity
+  checks, and writes `validation_metrics.json` with `test_split_evaluated:
+  false`. `--config PATH` selects an alternate config YAML.
 - `scripts/make_splits.py` — seeded identity-disjoint splits and pairs from an
   embeddings `.npz` (legacy embeddings-only path).
 - `scripts/run_eval.py` — calibration and verification/open-set metrics from an

@@ -126,6 +126,7 @@ def _build(args: argparse.Namespace) -> tuple[AppConfig, SingleStreamPipeline]:
         cfg,
         backend=args.backend,
         calibration_path=getattr(args, "calibration", None),
+        link_calibration_path=getattr(args, "link_calibration", None),
         store=store,
         adaptive_sampling=not getattr(args, "no_adaptive", False),
     )
@@ -220,6 +221,7 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--config", default=None)
         p.add_argument("--backend", choices=["stub", "onnx"], default="stub")
         p.add_argument("--calibration", default=None)
+        p.add_argument("--link-calibration", default=None)
         p.add_argument("--db", default=None)
         p.add_argument("--json", action="store_true")
         p.add_argument("--json-out", default=None)

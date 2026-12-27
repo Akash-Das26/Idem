@@ -1,0 +1,406 @@
+{
+  "calibration": {
+    "achieved_fmr": 0.0008376612497905847,
+    "achieved_fnmr": 0.09978235392600034,
+    "calibrated_at": "2026-12-27T13:19:22.086411+00:00",
+    "calibration_id": "thr-20261227-715ce3b7",
+    "dataset_hash": "755d873e9832fb4439308296d2f83c95fc75150bc252422f602994e5bd1afd20",
+    "low_quality_mode": "warn",
+    "margin": 0.08,
+    "max_uncertain_rate": 0.2,
+    "model_version": "sface-2021dec@0ba9fbfa",
+    "n_genuine_pairs": 5973,
+    "n_impostor_pairs": 5969,
+    "split": "validation",
+    "split_hash": "19b1b73615571bca0feca1c939ca8ba306f999395b86cb1a004c660d27a8d338",
+    "target_fmr": 0.001,
+    "threshold": 0.377642,
+    "uncertain_rate_estimate": 0.17350834298460086
+  },
+  "calibrations": {
+    "1e-2": {
+      "achieved_fmr": 0.009884402747528899,
+      "achieved_fnmr": 0.07031642390758412,
+      "calibrated_at": "2026-12-27T13:19:14.210639+00:00",
+      "calibration_id": "thr-20261227-b7ae5a46",
+      "dataset_hash": "755d873e9832fb4439308296d2f83c95fc75150bc252422f602994e5bd1afd20",
+      "low_quality_mode": "warn",
+      "margin": 0.08,
+      "max_uncertain_rate": 0.2,
+      "model_version": "sface-2021dec@0ba9fbfa",
+      "n_genuine_pairs": 5973,
+      "n_impostor_pairs": 5969,
+      "split": "validation",
+      "split_hash": "19b1b73615571bca0feca1c939ca8ba306f999395b86cb1a004c660d27a8d338",
+      "target_fmr": 0.01,
+      "threshold": 0.305919,
+      "uncertain_rate_estimate": 0.17350834298460086
+    },
+    "1e-3": {
+      "achieved_fmr": 0.0008376612497905847,
+      "achieved_fnmr": 0.09978235392600034,
+      "calibrated_at": "2026-12-27T13:19:22.086411+00:00",
+      "calibration_id": "thr-20261227-715ce3b7",
+      "dataset_hash": "755d873e9832fb4439308296d2f83c95fc75150bc252422f602994e5bd1afd20",
+      "low_quality_mode": "warn",
+      "margin": 0.08,
+      "max_uncertain_rate": 0.2,
+      "model_version": "sface-2021dec@0ba9fbfa",
+      "n_genuine_pairs": 5973,
+      "n_impostor_pairs": 5969,
+      "split": "validation",
+      "split_hash": "19b1b73615571bca0feca1c939ca8ba306f999395b86cb1a004c660d27a8d338",
+      "target_fmr": 0.001,
+      "threshold": 0.377642,
+      "uncertain_rate_estimate": 0.17350834298460086
+    },
+    "1e-4": {
+      "achieved_fmr": 0.0,
+      "achieved_fnmr": 0.17662816005357443,
+      "calibrated_at": "2026-12-27T13:19:29.748633+00:00",
+      "calibration_id": "thr-20261227-43253a12",
+      "dataset_hash": "755d873e9832fb4439308296d2f83c95fc75150bc252422f602994e5bd1afd20",
+      "low_quality_mode": "warn",
+      "margin": 0.08,
+      "max_uncertain_rate": 0.2,
+      "model_version": "sface-2021dec@0ba9fbfa",
+      "n_genuine_pairs": 5973,
+      "n_impostor_pairs": 5969,
+      "split": "validation",
+      "split_hash": "19b1b73615571bca0feca1c939ca8ba306f999395b86cb1a004c660d27a8d338",
+      "target_fmr": 0.0001,
+      "threshold": 0.458649,
+      "uncertain_rate_estimate": 0.17350834298460086
+    }
+  },
+  "dataset": "celeba",
+  "detection": {
+    "overall": {
+      "decode_error": 0,
+      "detection_failure_rate": 0.0007200602232186691,
+      "faces_detected": 30531,
+      "identities": 10177,
+      "images": 30553,
+      "insufficient_quality": 34,
+      "insufficient_quality_rate": 0.001112820344974307,
+      "low_quality": 4,
+      "low_quality_rate": 0.00013092004058521257,
+      "no_face": 22,
+      "processing_error_rate": 0.0,
+      "processing_errors": 0,
+      "quality_passing": 30497,
+      "quality_passing_rate": 0.998167119431807,
+      "quality_rejection_rate": 0.0018328805681929738,
+      "usable": 30493,
+      "usable_rate": 0.9980361993912218
+    },
+    "val": {
+      "decode_error": 0,
+      "detection_failure_rate": 0.0007200602232186691,
+      "faces_detected": 30531,
+      "identities": 1518,
+      "images": 30553,
+      "insufficient_quality": 34,
+      "insufficient_quality_rate": 0.001112820344974307,
+      "low_quality": 4,
+      "low_quality_rate": 0.00013092004058521257,
+      "no_face": 22,
+      "processing_error_rate": 0.0,
+      "processing_errors": 0,
+      "quality_passing": 30497,
+      "quality_passing_rate": 0.998167119431807,
+      "quality_rejection_rate": 0.0018328805681929738,
+      "usable": 30493,
+      "usable_rate": 0.9980361993912218
+    }
+  },
+  "evidence_label": "validation-only comparison run; test split pairs/metadata not evaluated",
+  "latency": {
+    "align_ms": {
+      "max": 1.095,
+      "mean": 0.337,
+      "min": 0.277,
+      "n": 199,
+      "p50": 0.306,
+      "p95": 0.496,
+      "p99": 0.634
+    },
+    "detect_ms": {
+      "max": 21.137,
+      "mean": 15.109,
+      "min": 13.022,
+      "n": 199,
+      "p50": 14.468,
+      "p95": 18.685,
+      "p99": 20.347
+    },
+    "embed_ms": {
+      "max": 30.917,
+      "mean": 21.72,
+      "min": 18.191,
+      "n": 199,
+      "p50": 21.719,
+      "p95": 26.508,
+      "p99": 30.348
+    },
+    "quality_ms": {
+      "max": 0.779,
+      "mean": 0.372,
+      "min": 0.234,
+      "n": 199,
+      "p50": 0.388,
+      "p95": 0.534,
+      "p99": 0.627
+    },
+    "total_ms": {
+      "max": 49.102,
+      "mean": 37.539,
+      "min": 32.261,
+      "n": 199,
+      "p50": 37.053,
+      "p95": 44.326,
+      "p99": 47.112
+    }
+  },
+  "not_evidence": false,
+  "note": "Validation-only run: test pairs were not created and no test metrics, gates, robustness, fairness or test sanity checks were computed.",
+  "open_set": {
+    "dir_at_far": {
+      "dir@far=0.0001": {
+        "dir": 0.10867355581907505,
+        "threshold": 0.7623821496963501
+      },
+      "dir@far=0.001": {
+        "dir": 0.606979501948162,
+        "threshold": 0.5730557441711426
+      },
+      "dir@far=0.01": {
+        "dir": 0.7836693206843978,
+        "threshold": 0.49082469940185547
+      }
+    },
+    "gallery_identities": 1214,
+    "known_probes": 23612,
+    "rank": {
+      "n_probes": 23612,
+      "rank_1": 0.8993732000677621,
+      "rank_5": 0.9334660342198882
+    },
+    "unknown_false_accept_count": 1550,
+    "unknown_false_accept_rate_at_threshold": 0.5591630591630592,
+    "unknown_probes": 2772
+  },
+  "resources": {
+    "extraction": {
+      "decode_error": 0,
+      "degradation": "none",
+      "embeddings": 30497,
+      "faces_detected": 30531,
+      "images_per_second": 35.927,
+      "images_processed": 30553,
+      "insufficient_quality": 34,
+      "low_quality": 4,
+      "no_face": 22,
+      "ort_threads": 1,
+      "processing_errors": 0,
+      "profile": "camera",
+      "quality_passing": 30497,
+      "usable": 30493,
+      "wall_seconds": 850.426,
+      "workers": 14
+    },
+    "latency_probe": {
+      "n_embedded": 199,
+      "n_sample": 200,
+      "note": "validation-only probe in a spawned child process",
+      "ort_threads": 2
+    },
+    "model_size_mb": 38.929,
+    "rss_mb_children": 0.0,
+    "rss_mb_gate": 172.59,
+    "rss_mb_main": 172.59
+  },
+  "run_id": "val-only-v1",
+  "run_metadata": {
+    "config_hash": "c58e493d42989a7c52641b351f26ce36a7902c199d5a78802e3f1b3a0be8a2e8",
+    "config_path": null,
+    "created_at": "2026-12-27T13:23:01.967872+00:00",
+    "dataset_hash": "755d873e9832fb4439308296d2f83c95fc75150bc252422f602994e5bd1afd20",
+    "git_commit": "240805d15f56206b1768b080336d39f9d7b18b3a",
+    "hardware": {
+      "cpu_count": 16,
+      "machine": "AMD64",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "processor": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+      "python": "3.12.4"
+    },
+    "model_versions": {
+      "detector": "yunet-2023mar@8f2383e4",
+      "embedder": "sface-2021dec@0ba9fbfa",
+      "normalizer": "align-112@0.1.0",
+      "quality_gate": "quality-0.1.0"
+    },
+    "pair_hashes": {
+      "val": "95b015bd903466e22406644527b5cc489b33277c12e186de1c7a85a33ba56c4f"
+    },
+    "run_id": "val-only-v1",
+    "seed": 0,
+    "split_hash": "19b1b73615571bca0feca1c939ca8ba306f999395b86cb1a004c660d27a8d338",
+    "splits_path": "eval\\splits\\celeba_val-only-v1.splits.json",
+    "target_fmr": 0.001,
+    "test_split_evaluated": false,
+    "validation_only": true
+  },
+  "subset_note": "full dataset; validation-only extraction of 1518 val identities (test identities not extracted); splits: 7152/1518/1507 identities train/val/test",
+  "test_split_evaluated": false,
+  "validation_only": true,
+  "verification": {
+    "missing_pairs": {
+      "genuine": 27,
+      "impostor": 31
+    },
+    "pair_counts": {
+      "val": {
+        "genuine": 6000,
+        "impostor": 6000,
+        "quality_passing_genuine": 5973,
+        "quality_passing_impostor": 5969,
+        "total": 12000
+      }
+    },
+    "roc": {
+      "all_pairs": {
+        "fnmr_at_fmr": {
+          "1e-2": 0.0745,
+          "1e-3": 0.10166666666666667,
+          "1e-4": 0.18033333333333335
+        },
+        "n_points": 11582
+      },
+      "quality_passing": {
+        "fnmr_at_fmr": {
+          "1e-2": 0.07031642390758412,
+          "1e-3": 0.09978235392600034,
+          "1e-4": 0.17662816005357443
+        },
+        "n_points": 11581
+      }
+    },
+    "targets": {
+      "1e-2": {
+        "all_pairs": {
+          "fmr": 0.009833333333333333,
+          "fmr_ci": [
+            0.007449,
+            0.012451
+          ],
+          "fnmr": 0.07466666666666667,
+          "fnmr_ci": [
+            0.063928,
+            0.085528
+          ],
+          "n_genuine_identities": 1479,
+          "n_genuine_pairs": 6000,
+          "n_impostor_identities": 1496,
+          "n_impostor_pairs": 6000,
+          "threshold": 0.305919
+        },
+        "calibration_id": "thr-20261227-b7ae5a46",
+        "quality_passing": {
+          "fmr": 0.009884402747528899,
+          "fmr_ci": [
+            0.007592,
+            0.012536
+          ],
+          "fnmr": 0.07048384396450695,
+          "fnmr_ci": [
+            0.059494,
+            0.081397
+          ],
+          "n_genuine_identities": 1479,
+          "n_genuine_pairs": 5973,
+          "n_impostor_identities": 1495,
+          "n_impostor_pairs": 5969,
+          "threshold": 0.305919
+        },
+        "threshold": 0.305919
+      },
+      "1e-3": {
+        "all_pairs": {
+          "fmr": 0.0008333333333333334,
+          "fmr_ci": [
+            0.000166,
+            0.00166
+          ],
+          "fnmr": 0.104,
+          "fnmr_ci": [
+            0.091981,
+            0.11591
+          ],
+          "n_genuine_identities": 1479,
+          "n_genuine_pairs": 6000,
+          "n_impostor_identities": 1496,
+          "n_impostor_pairs": 6000,
+          "threshold": 0.377642
+        },
+        "calibration_id": "thr-20261227-715ce3b7",
+        "quality_passing": {
+          "fmr": 0.0008376612497905847,
+          "fmr_ci": [
+            0.000169,
+            0.001643
+          ],
+          "fnmr": 0.09994977398292315,
+          "fnmr_ci": [
+            0.087318,
+            0.112142
+          ],
+          "n_genuine_identities": 1479,
+          "n_genuine_pairs": 5973,
+          "n_impostor_identities": 1495,
+          "n_impostor_pairs": 5969,
+          "threshold": 0.377642
+        },
+        "threshold": 0.377642
+      },
+      "1e-4": {
+        "all_pairs": {
+          "fmr": 0.0,
+          "fmr_ci": [
+            0.0,
+            0.0
+          ],
+          "fnmr": 0.18033333333333335,
+          "fnmr_ci": [
+            0.166087,
+            0.194616
+          ],
+          "n_genuine_identities": 1479,
+          "n_genuine_pairs": 6000,
+          "n_impostor_identities": 1496,
+          "n_impostor_pairs": 6000,
+          "threshold": 0.458649
+        },
+        "calibration_id": "thr-20261227-43253a12",
+        "quality_passing": {
+          "fmr": 0.0,
+          "fmr_ci": [
+            0.0,
+            0.0
+          ],
+          "fnmr": 0.17662816005357443,
+          "fnmr_ci": [
+            0.161264,
+            0.190589
+          ],
+          "n_genuine_identities": 1479,
+          "n_genuine_pairs": 5973,
+          "n_impostor_identities": 1495,
+          "n_impostor_pairs": 5969,
+          "threshold": 0.458649
+        },
+        "threshold": 0.458649
+      }
+    }
+  }
+}

@@ -308,6 +308,7 @@ class SingleStreamPipeline:
                 if score > best_score:
                     best_score, best_entry = score, entry
             if best_entry is not None and best_score >= self.cfg.matching.cross_source.t_link:
+                cross_source = self.cfg.matching.cross_source
                 self.links.append(
                     {
                         "source_id": track.source_id,
@@ -315,8 +316,15 @@ class SingleStreamPipeline:
                         "linked_source_id": best_entry.source_id,
                         "linked_track_id": best_entry.track_id,
                         "score": round(best_score, 6),
-                        "threshold": self.cfg.matching.cross_source.t_link,
+                        "threshold": cross_source.t_link,
+                        "time_delta_s": round(
+                            abs((track_time - best_entry.timestamp).total_seconds()), 3
+                        ),
                         "transitive": False,
+                        "calibration_id": cross_source.calibration_id,
+                        "dataset_hash": cross_source.dataset_hash,
+                        "model_version": self.embedder.version,
+                        "evidence_level": cross_source.evidence_level,
                     }
                 )
                 link_identity = best_entry.identity_id
