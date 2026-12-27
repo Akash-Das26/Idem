@@ -17,8 +17,8 @@
 
 </div>
 
-> ### 🚨 REALITY CHECK // 2026-12-20
-> **This is a verified CPU prototype, not a deployed face-recognition product.** Stage-1 evaluation now covers the **full 10,177-identity CelebA aligned dataset** (202,599 images). The YuNet + SFace baseline **misses two accuracy gates**: FNMR@FMR=1e-3 = **10.23%** against a target of ≤ 5%, and open-set rank-1 is **89.18%** against a target of ≥ 90%. Unknown-probe FAR is **60.53%** (flagged warning). Latency, RAM, footprint and throughput targets PASS on the target CPU. Robustness slices were run only on the 2,000-identity subset archive (7 of 8 weak); LFW sanity was **skipped** (terms unclear); unaligned originals were **not run**; GPU training (scratch by default, optional licence-screened pretrained init) is **BLOCKED_ON_USER** (owner approval + GPU). No model is approved for deployment.
+> ### 🚨 REALITY CHECK // 2026-12-27
+> **This is a verified CPU prototype, not a deployed face-recognition product.** Stage-1 evaluation now covers the **full 10,177-identity CelebA aligned dataset** (202,599 images). The YuNet + SFace baseline **misses two accuracy gates**: FNMR@FMR=1e-3 = **10.23%** against a target of ≤ 5%, and open-set rank-1 is **89.18%** against a target of ≥ 90%. Unknown-probe FAR is **60.53%** (flagged warning). Latency, RAM, footprint and throughput targets PASS on the target CPU. Robustness slices were run only on the 2,000-identity subset archive (7 of 8 weak); LFW sanity was **skipped** (terms unclear); unaligned originals were **not run**; GPU training (scratch by default, optional licence-screened pretrained init) is **BLOCKED_ON_USER** (owner approval + GPU). No model is approved for deployment. **Work-plan engineering hardening is complete for Phases 0, 1, 2 and 5** (gate/docs hygiene, resume-safe training script, source signing with key rotation and TLS guide, short live-stream CPU measurement and soak tooling); Phases 3, 4, 6 and 7 stay blocked on the owner inputs and approvals listed in [docs/PROGRESS.md](docs/PROGRESS.md).
 
 **Source of truth:** [face_reidentification_vision_blueprint.pdf](face_reidentification_vision_blueprint.pdf) · **Progress:** [docs/PROGRESS.md](docs/PROGRESS.md) · **Full report:** [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md) · **Stage-1 full report:** [eval/results/celeba-full10177-v1/REPORT.md](eval/results/celeba-full10177-v1/REPORT.md) · **Subset archive:** [eval/results/celeba-subset2000-v1/REPORT.md](eval/results/celeba-subset2000-v1/REPORT.md)
 
@@ -41,6 +41,7 @@
 | Sanity checks | **7 pass · 0 fail · 1 skipped (LFW)** | 🟢 **PASS** (1 skipped) |
 | Robustness / fairness slices | Full run: fairness 10 flags (9 groups); robustness skipped · subset archive: 7 of 8 weak | 🟡 reported |
 | Tests / security scan | **212 tests pass** · bandit 0 medium/high · pip-audit 1 documented ignore (CVE-2026-137940, Pillow) | 🟢 **PASS** |
+| Work-plan hardening (Phases 0, 1, 2, 5) | **Done** · CI green on Python 3.11/3.12/3.13 · source signing + rotation + TLS guide · live CPU + soak tooling recorded | 🟢 **DONE** (allowed scope) |
 
 > 🎨 **About the hero image:** it is procedural futuristic artwork generated for this README. It is **illustrative, not evidence**. Every chart below is rendered from the committed result JSON files or real evaluation plots.
 
@@ -445,11 +446,14 @@ make check-docs   # verify doc IDs, links, paths and schema sync
 | Sanity checks (Section 5) | All applicable pass | 7 pass · 0 fail · 1 skipped (LFW) | 🟢 **PASS** (1 skipped) |
 | Calibration procedure | Fit on validation only; test touched once | Thresholds fit on val pairs only; frozen threshold 0.377642; margin 0.08 | 🟢 **PASS** |
 | Security and privacy | Tamper and role tests pass | 212 tests pass · audit chain verifies · source signing tests pass · bandit 0 medium/high · pip-audit 1 documented ignore | 🟢 **PASS** |
+| Source payload signing | Signed posts, key rotation, replay protection | HMAC-SHA256 headers over method, path, timestamp and exact body; multiple keys for rotation; skew limit; replay window; fail-closed startup; 1 MiB body cap; unit and API tests pass; TLS guide templates not tested against a live proxy | 🟢 **PASS** |
 | Anomaly layer (synthetic) | Recall ≥ 0.90 · false alerts ≤ 0.05 | 1.00 / 0.00 | 🟢 **PASS** (synthetic) |
 | INT8 quantisation | ≤ 15 MB · FNMR drop ≤ 1 pt | Not produced | ⚪ **NOT STARTED** |
 | Stability 30-minute soak | RSS growth ≤ 10% | 60 s smoke runs passed with 0 errors (RSS +0.07% stub, +0.22% ONNX synthetic frames); 30-min full-model soak not run | ⚪ **NOT MEASURED** (full gate) |
 
 Stage-1 numbers cover the full 10,177-identity CelebA aligned dataset; robustness slices remain on the 2,000-identity subset archive ([docs/DATASET_TERMS.md](docs/DATASET_TERMS.md) records the non-commercial research terms). Unaligned originals, LFW sanity benchmark (skipped; terms unclear), consented-set evaluation and GPU fine-tune remain open owner decisions. The baseline fails two accuracy gates and must not be deployed.
+
+**Work-plan progress (2026-12-27):** Phases 0, 1, 2 and 5 are complete and pushed on `main`; CI passes on Python 3.11, 3.12 and 3.13. Phases 3, 4, 6 and 7 remain blocked or not approved (CelebA data not provided; GPU training, LFW and consented multi-source collection not approved; approver not named); details and next actions are in [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ---
 
@@ -497,15 +501,18 @@ Key references: [docs/00_project_charter.md](docs/00_project_charter.md) · [doc
 | Area | Status | Next gate |
 |---|---|---|
 | CPU pipeline (S1–S6) | Done | Keep green in CI |
+| Work-plan engineering hardening (Phases 0, 1, 2, 5) | **Done** — gate/docs hygiene, resume-safe training script with licence-checked pretrained init, HMAC source signing + rotation + TLS guide, live CPU measurement and soak script with recorded smoke runs | Phases 3, 4, 6, 7 blocked on owner inputs and approvals (see [docs/PROGRESS.md](docs/PROGRESS.md)) |
 | Unit, contract, property, failure, security tests | Done — 212 passing | Add tests with new behaviour |
 | Local benchmark and synthetic scenario | Done and recorded | Re-run on hardware changes |
 | Real-face Stage-1 evaluation (full CelebA aligned set) | **Done — two accuracy gates missed**: FNMR 10.23% vs ≤ 5%; open-set rank-1 89.18% vs ≥ 90% | Review [REPORT.md](eval/results/celeba-full10177-v1/REPORT.md); unaligned originals not run |
-| Training remedy (MobileFaceNet + ArcFace) | Script and notebook ready (scratch by default; optional licence-screened pretrained init; resume fixed); **BLOCKED_ON_USER** (approval + GPU) | Approve GPU run on Colab/Kaggle T4; log attempt and re-evaluate on frozen split |
+| Training remedy (MobileFaceNet + ArcFace) | Phase 2 done: script and notebook ready (scratch by default; optional licence-screened pretrained init; mid-epoch resume fixed; synthetic CPU smoke test recorded); **BLOCKED_ON_USER** (approval + GPU) | Approve GPU run on Colab/Kaggle T4; log attempt and re-evaluate on frozen split |
 | Detector / per-profile calibration remedies | Not attempted yet | Try SCRFD or detector input settings and camera/drone profile calibration before training |
 | LFW sanity benchmark | **Skipped** — official site unreachable, terms unclear | Owner decision on whether to include |
 | Calibration on real validation pairs | Full run: validation-fitted threshold 0.377642, margin 0.08 | Review calibration and open-set unknown FAR 60.53%; name approver (D-05) |
-| 30-minute soak test | Short 60 s script smoke runs passed; 30-min full-model soak not run | Run full-model soak after accuracy gates pass |
-| Source payload signing and TLS | HMAC signing, rotation, replay window implemented; TLS guide added (templates not tested) | Configure keys/TLS; decide shared replay store and per-source key binding |
+| Live-stream CPU measurement | **Done (Phase 5.2)** — short 15 s run on 6 recorded synthetic clips @ 4 fps: 24.18 frames/s, 0 late/errors, 18.36% of 16-core machine CPU, peak RSS 433.93 MB (synthetic clips, performance only) | Re-run on approved recorded footage; full 30-min soak after gates |
+| 30-minute soak test | Script and RSS/error tracking added (Phase 5.3); 60 s smoke runs passed with 0 errors (RSS +0.07% stub, +0.22% ONNX synthetic frames); 30-min full-model soak not run | Run full-model soak after accuracy gates pass |
+| Source payload signing and TLS | **Done (Phase 5.1)** — HMAC-SHA256 signing, key rotation, timestamp skew limit, replay window and fail-closed startup; TLS deployment guide added (templates not tested against a live proxy) | Configure keys/TLS; decide shared replay store and per-source key binding |
+| Cross-source linking calibration | Off — `t_link` stays null; Phase 4 is blocked on approved consented multi-source data | Collect consented multi-source data with approval; calibrate linking separately from the gallery threshold |
 | INT8 quantisation | Not started | Only after gate pass: footprint ≤ 15 MB; FNMR drop ≤ 1 pt |
 | Robustness and fairness slices | Subset robustness 7/8 weak; full-run fairness 10 flags (9 groups) | Real-condition and consented demographic validation |
 | Consented-set pilot and deletion workflow | Tooling ready (`ingest_consented.py`, `delete_consented.py`, consent template) | Complete privacy review and collect consented data |
