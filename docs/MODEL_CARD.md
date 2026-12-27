@@ -45,7 +45,7 @@ Two baseline components are pinned in `models/MODELS.lock`. A Stage-1 developmen
 - Component: embedder
 - Model name and version: SFace, OpenCV Zoo `face_recognition_sface_2021dec.onnx`
 - `model_version` in observations: `sface-2021dec@0ba9fbfa`
-- Status: baseline selected (D-14); MobileFaceNet/ArcFace fine-tune not started
+- Status: baseline selected (D-14); MobileFaceNet/ArcFace training not started (random init by default, optional licence-screened pretrained init)
 - Date: 2026-12-18
 
 ### Source and license
@@ -80,7 +80,7 @@ Two baseline components are pinned in `models/MODELS.lock`. A Stage-1 developmen
 | Peak process RAM / model footprint | 488.30 MB / 38.929 MB | isolated single-process probe / FP32 ONNX files | same | same |
 
 ### Limitations and known failure modes
-- **Two accuracy gates missed:** FNMR at FMR=1e-3 is 10.23% on the full CelebA aligned dataset (target <= 5%) and open-set rank-1 is 89.18% (target >= 90%). The baseline is not selected for deployment; fine-tuning MobileFaceNet + ArcFace is blocked on owner approval and GPU access (script and notebook are ready; local machine has no GPU or PyTorch).
+- **Two accuracy gates missed:** FNMR at FMR=1e-3 is 10.23% on the full CelebA aligned dataset (target <= 5%) and open-set rank-1 is 89.18% (target >= 90%). The baseline is not selected for deployment; training MobileFaceNet + ArcFace is blocked on owner approval and GPU access (script and notebook are ready; random init by default, optional licence-screened pretrained init; local machine has no GPU).
 - Accuracy on unaligned in-the-wild CelebA originals, CCTV, drone or hostel imagery is not measured. Do not infer performance across domains.
 - Pretraining leakage risk: SFace was pretrained on a large celebrity-web dataset that may overlap CelebA; identity-disjoint splits protect only our calibration/evaluation, so these numbers may be optimistic.
 - Open-set unknown-probe FAR at the verification threshold is 60.53% before the margin rule. The all-image 1:N policy produced 64.65% matches with 98.03% precision and 23.57% uncertain outcomes, but unknown-probe handling still needs review before any candidate-search use.

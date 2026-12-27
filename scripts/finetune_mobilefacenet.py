@@ -1,11 +1,17 @@
-"""Resumable MobileFaceNet + ArcFace fine-tune on cloud GPU (BLOCKED_ON_USER).
+"""Resumable MobileFaceNet + ArcFace training on cloud GPU (BLOCKED_ON_USER).
 
 Trigger: the Stage-1 baseline missed the primary accuracy gate on CelebA
-(FNMR@FMR=1e-3 = 13.76% vs <= 5%; see eval/results/celeba-subset2000-v1/REPORT.md).
+(FNMR@FMR=1e-3 = 10.23% vs <= 5%; see eval/results/celeba-full10177-v1/REPORT.md).
 This script is remedy step 4 of the evaluation instructions. It must NOT be run
 until (a) the project owner approves GPU training on the licensed dataset and
 (b) a GPU runtime (Colab/Kaggle T4) is available. Local CPU/time budget was not
-used for training and no fine-tuned weights exist yet.
+used for training and no trained weights exist yet.
+
+Training mode: the network starts from random weights by default. This is
+training from scratch, not a fine-tune. `--init-weights` optionally loads a
+licence-screened pretrained state dict (record the licence with
+`--init-weights-license`); the mode used is recorded in the checkpoint and
+train_summary.json.
 
 What it does:
 1. Reads an identity-disjoint split file (eval/splits/*.splits.json).
@@ -18,13 +24,15 @@ What it does:
    preprocessing contract (RGB, no mean subtraction) and can be dropped in as a
    new model_version after parity checks.
 4. Saves `last.pt` / `best.pt` atomically every N steps and each epoch with
-   model, ArcFace head, optimizer, scheduler, epoch, step, best validation FNMR
-   and RNG state. `--resume` continues from `last.pt`; `--max-hours` stops safely
-   at the end of a step and leaves a resumable checkpoint (for free Colab/Kaggle
-   session limits).
+   model, ArcFace head, optimizer, scheduler, epoch completion flag, batch
+   position, global step, best validation FNMR, stale-epoch count and RNG states.
+   `--resume` continues a mid-epoch checkpoint in the same epoch after the
+   completed batches, or starts the next epoch after an epoch-end checkpoint.
+   `--max-hours` or Ctrl+C stops safely at the end of a step and leaves a
+   resumable checkpoint (for free Colab/Kaggle session limits).
 5. Early stopping uses validation FNMR at FMR=1e-3 (lower is better), never test.
 6. Exports `model.onnx`, val/test embeddings `.npz` (for calibration without a
-   GPU) and a JSON summary with validation metrics.
+   GPU) and a JSON summary with validation metrics and the training mode.
 
 Example (cloud GPU, after approval):
     python scripts/finetune_mobilefacenet.py \
@@ -43,6 +51,8 @@ paths, and no images or weights may be committed.
 from __future__ import annotations
 
 import argparse
+import hashlib
+import inspect
 import json
 import math
 import os
@@ -57,7 +67,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from torch.utils.data import DataLoader, Dataset
+from torch.utils.data import DataLoader, Dataset, Subset
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "src") not in sys.path:
@@ -71,6 +81,13 @@ from idem.evaluation.face_runner import load_identity_map  # noqa: E402
 from idem.evaluation.metrics import threshold_at_fmr  # noqa: E402
 from idem.evaluation.pairs import make_pairs  # noqa: E402
 from idem.evaluation.splits import read_splits  # noqa: E402
+from idem.training.state import (  # noqa: E402
+    CHECKPOINT_VERSION,
+    batches_per_epoch,
+    epoch_order,
+    plan_resume,
+    update_early_stopping,
+)
 
 INPUT_SIZE = 112
 
@@ -92,6 +109,14 @@ def _atomic_torch_save(obj: dict[str, Any], path: Path) -> None:
     tmp = path.with_suffix(path.suffix + ".tmp")
     torch.save(obj, tmp)
     os.replace(tmp, path)
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 class MobileFaceNet(nn.Module):
@@ -170,10 +195,25 @@ class ArcFace(nn.Module):
 
 
 class AlignedDataset(Dataset[tuple[torch.Tensor, int]]):
-    def __init__(self, entries: list[dict[str, Any]], label_map: dict[str, int], augment: bool):
+    def __init__(
+        self,
+        entries: list[dict[str, Any]],
+        label_map: dict[str, int],
+        augment: bool,
+        seed: int = 0,
+    ):
         self.entries = entries
         self.label_map = label_map
         self.augment = augment
+        self.seed = seed
+        self.epoch = 0
+
+    def set_epoch(self, epoch: int) -> None:
+        self.epoch = epoch
+
+    def _should_flip(self, entry: dict[str, Any]) -> bool:
+        token = f"{self.seed}:{self.epoch}:{entry['image_id']}".encode()
+        return hashlib.blake2b(token, digest_size=1).digest()[0] < 128
 
     def __len__(self) -> int:
         return len(self.entries)
@@ -183,7 +223,7 @@ class AlignedDataset(Dataset[tuple[torch.Tensor, int]]):
         image = cv2.imread(entry["cache_path"], cv2.IMREAD_COLOR)
         if image is None:
             raise RuntimeError(f"cannot read cached crop: {entry['cache_path']}")
-        if self.augment and random.random() < 0.5:
+        if self.augment and self._should_flip(entry):
             image = cv2.flip(image, 1)
         rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB).astype(np.float32)
         tensor = torch.from_numpy(np.ascontiguousarray(rgb.transpose(2, 0, 1)))
@@ -358,16 +398,17 @@ def _export_onnx(model: nn.Module, path: Path) -> dict[str, Any]:
     model_cpu = model.to("cpu").eval()
     path.parent.mkdir(parents=True, exist_ok=True)
     dummy = torch.rand(1, 3, INPUT_SIZE, INPUT_SIZE, dtype=torch.float32) * 255.0
-    torch.onnx.export(
-        model_cpu,
-        dummy,
-        str(path),
-        input_names=["input"],
-        output_names=["embedding"],
-        opset_version=13,
-        dynamic_axes={"input": {0: "batch"}, "embedding": {0: "batch"}},
-        do_constant_folding=True,
-    )
+    export_kwargs: dict[str, Any] = {
+        "input_names": ["input"],
+        "output_names": ["embedding"],
+        "opset_version": 13,
+        "dynamic_axes": {"input": {0: "batch"}, "embedding": {0: "batch"}},
+        "do_constant_folding": True,
+    }
+    if "dynamo" in inspect.signature(torch.onnx.export).parameters:
+        # Legacy TorchScript exporter: stable opset 13 output without onnxscript.
+        export_kwargs["dynamo"] = False
+    torch.onnx.export(model_cpu, dummy, str(path), **export_kwargs)
     parity: dict[str, Any] = {"onnx_path": str(path), "opset": 13, "input": "RGB float32 0..255"}
     try:
         import onnxruntime as ort
@@ -427,7 +468,7 @@ def train(args: argparse.Namespace) -> int:
     )
     if device.type == "cpu" and not args.allow_cpu:
         raise SystemExit(
-            "no GPU detected. Fine-tuning needs a cloud GPU (Colab/Kaggle T4); pass "
+            "no GPU detected. Training needs a cloud GPU (Colab/Kaggle T4); pass "
             "--allow-cpu only for a tiny smoke test."
         )
     splits_path = Path(args.splits)
@@ -482,42 +523,108 @@ def train(args: argparse.Namespace) -> int:
         f"val_images={len(val_entries)}"
     )
 
+    init_path: Path | None = None
+    init_sha256: str | None = None
+    init_license: str | None = None
+    if args.init_weights:
+        init_path = Path(args.init_weights)
+        if not init_path.is_absolute():
+            init_path = ROOT / init_path
+        _check_out_dir(init_path, "init weights")
+        if not init_path.is_file():
+            raise SystemExit(f"init weights not found: {init_path}")
+        if not args.init_weights_license or not str(args.init_weights_license).strip():
+            raise SystemExit(
+                "--init-weights requires --init-weights-license so the licence screen is recorded"
+            )
+        init_sha256 = _sha256_file(init_path)
+        init_license = str(args.init_weights_license).strip()
+        init_mode = "pretrained"
+    else:
+        if args.init_weights_license:
+            raise SystemExit("--init-weights-license requires --init-weights")
+        init_mode = "scratch"
+
     model = MobileFaceNet(embed_dim=args.embed_dim).to(device)
+    if init_path is not None:
+        try:
+            init_obj = torch.load(init_path, map_location=device, weights_only=True)
+        except Exception as exc:  # noqa: BLE001 - report the unreadable file
+            raise SystemExit(f"cannot read init weights {init_path}: {exc}") from exc
+        state_dict: Any = init_obj
+        if isinstance(init_obj, dict) and isinstance(init_obj.get("model"), dict):
+            state_dict = init_obj["model"]
+        elif isinstance(init_obj, dict) and isinstance(init_obj.get("state_dict"), dict):
+            state_dict = init_obj["state_dict"]
+        if not isinstance(state_dict, dict):
+            raise SystemExit("init weights must be a state_dict or a checkpoint with a state_dict")
+        try:
+            model.load_state_dict(state_dict, strict=True)
+        except RuntimeError as exc:
+            raise SystemExit(f"init weights do not match the model architecture: {exc}") from exc
+        _log(
+            f"initialized from pretrained weights: {init_path} "
+            f"license={init_license} sha256={init_sha256}"
+        )
+
     head = ArcFace(len(train_identities), args.embed_dim).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(args.epochs, 1))
-    start_epoch = 0
-    global_step = 0
-    best_fnmr = float("inf")
     last_path = checkpoint_dir / "last.pt"
     best_path = checkpoint_dir / "best.pt"
+    state: dict[str, Any] | None = None
     if args.resume and last_path.exists():
-        state = torch.load(  # nosec B614 - checkpoint written by this script
+        loaded = torch.load(  # nosec B614 - checkpoint written by this script
             last_path, map_location=device, weights_only=False
         )
+        if not isinstance(loaded, dict):
+            raise SystemExit(f"invalid checkpoint {last_path}: expected a dict")
+        state = loaded
+    try:
+        plan = plan_resume(state, epochs=args.epochs)
+    except ValueError as exc:
+        raise SystemExit(f"invalid checkpoint {last_path}: {exc}") from exc
+    if state is not None:
+        for key in ("model", "head", "optimizer", "scheduler"):
+            if key not in state:
+                raise SystemExit(f"invalid checkpoint {last_path}: missing {key}")
         model.load_state_dict(state["model"])
         head.load_state_dict(state["head"])
         optimizer.load_state_dict(state["optimizer"])
         scheduler.load_state_dict(state["scheduler"])
-        start_epoch = int(state.get("epoch", -1)) + 1
-        global_step = int(state.get("step", 0))
-        best_fnmr = float(state.get("best_fnmr", float("inf")))
         if "torch_rng" in state:
             torch.set_rng_state(state["torch_rng"])
-        _log(f"resumed from {last_path}: epoch={start_epoch} step={global_step} best={best_fnmr}")
+        if "python_rng" in state:
+            random.setstate(state["python_rng"])
+        if "numpy_rng" in state:
+            np.random.set_state(state["numpy_rng"])
+        if device.type == "cuda" and "cuda_rng" in state:
+            torch.cuda.set_rng_state_all(state["cuda_rng"])
+        if plan.legacy_checkpoint:
+            _log("legacy checkpoint has no batch position; resuming at the next epoch")
+        _log(
+            f"resumed from {last_path}: epoch={plan.start_epoch} "
+            f"skip_batches={plan.skip_batches} step={plan.global_step} "
+            f"best={plan.best_fnmr} stale={plan.stale_epochs}"
+        )
     else:
         _log("starting fresh training")
 
-    dataset = AlignedDataset(train_entries, label_map, augment=True)
-    loader = DataLoader(
-        dataset,
-        batch_size=args.batch_size,
-        shuffle=True,
-        num_workers=args.workers,
-        drop_last=True,
-        pin_memory=device.type == "cuda",
-        generator=torch.Generator().manual_seed(seed + start_epoch),
-    )
+    start_epoch = plan.start_epoch
+    global_step = plan.global_step
+    best_fnmr = plan.best_fnmr
+    stale_epochs = plan.stale_epochs
+    try:
+        total_batches = batches_per_epoch(len(train_entries), args.batch_size)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
+    if plan.skip_batches > total_batches:
+        raise SystemExit(
+            f"checkpoint batch_in_epoch={plan.skip_batches} exceeds "
+            f"{total_batches} batches per epoch"
+        )
+
+    dataset = AlignedDataset(train_entries, label_map, augment=True, seed=seed)
     log_path = out_dir / "train_log.jsonl"
 
     def log_event(event: dict[str, Any]) -> None:
@@ -525,56 +632,129 @@ def train(args: argparse.Namespace) -> int:
         with log_path.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(event, sort_keys=True) + "\n")
 
-    def save_checkpoint(epoch: int, step: int, best: float, name: str = "last.pt") -> None:
-        payload = {
+    def save_checkpoint(
+        *,
+        epoch: int,
+        batch_in_epoch: int,
+        completed: bool,
+        loss_sum: float,
+        loss_count: int,
+        name: str = "last.pt",
+    ) -> None:
+        payload: dict[str, Any] = {
+            "checkpoint_version": CHECKPOINT_VERSION,
             "model": model.state_dict(),
             "head": head.state_dict(),
             "optimizer": optimizer.state_dict(),
             "scheduler": scheduler.state_dict(),
             "epoch": epoch,
-            "step": step,
-            "best_fnmr": best,
+            "epoch_completed": completed,
+            "batch_in_epoch": batch_in_epoch,
+            "global_step": global_step,
+            "best_fnmr": best_fnmr,
+            "stale_epochs": stale_epochs,
+            "epoch_loss_sum": loss_sum,
+            "epoch_loss_count": loss_count,
             "torch_rng": torch.get_rng_state(),
+            "python_rng": random.getstate(),
+            "numpy_rng": np.random.get_state(),
             "args": vars(args),
             "arch": "idem-mobilefacenet-v1",
             "embed_dim": args.embed_dim,
+            "init_mode": init_mode,
+            "init_weights": None if init_path is None else str(init_path),
+            "init_weights_sha256": init_sha256,
+            "init_weights_license": init_license,
         }
+        if device.type == "cuda" and torch.cuda.is_available():
+            payload["cuda_rng"] = torch.cuda.get_rng_state_all()
         _atomic_torch_save(payload, checkpoint_dir / name)
 
-    stale_epochs = 0
-    epoch = start_epoch - 1
+    last_completed_epoch = start_epoch - 1
     for epoch in range(start_epoch, args.epochs):
         model.train()
         head.train()
-        running = 0.0
-        count = 0
-        for images, labels in loader:
-            images = images.to(device, non_blocking=True)
-            labels = labels.to(device, non_blocking=True)
-            optimizer.zero_grad(set_to_none=True)
-            embeddings = model(images)
-            loss = head(embeddings, labels)
-            loss.backward()
-            optimizer.step()
-            global_step += 1
-            running += float(loss.item())
-            count += 1
-            if global_step % args.save_every_steps == 0:
-                save_checkpoint(epoch, global_step, best_fnmr)
-            if args.max_hours > 0 and (time.time() - started) >= args.max_hours * 3600.0:
-                save_checkpoint(epoch, global_step, best_fnmr)
-                log_event(
-                    {
-                        "event": "time_budget_reached",
-                        "epoch": epoch,
-                        "step": global_step,
-                        "loss": running / max(count, 1),
-                    }
-                )
-                _log("time budget reached; checkpoint saved for resume")
-                return 0
+        dataset.set_epoch(epoch)
+        order = epoch_order(len(train_entries), seed=seed, epoch=epoch)
+        skip_batches = plan.skip_batches if epoch == start_epoch else 0
+        start_index = skip_batches * args.batch_size
+        loader = DataLoader(
+            Subset(dataset, order[start_index:]),
+            batch_size=args.batch_size,
+            shuffle=False,
+            num_workers=args.workers,
+            drop_last=True,
+            pin_memory=device.type == "cuda",
+            generator=torch.Generator().manual_seed(seed + epoch),
+        )
+        loss_sum = plan.epoch_loss_sum if epoch == start_epoch else 0.0
+        loss_count = plan.epoch_loss_count if epoch == start_epoch else 0
+        batches_done = skip_batches
+        try:
+            for images, labels in loader:
+                images = images.to(device, non_blocking=True)
+                labels = labels.to(device, non_blocking=True)
+                optimizer.zero_grad(set_to_none=True)
+                embeddings = model(images)
+                loss = head(embeddings, labels)
+                loss.backward()
+                optimizer.step()
+                global_step += 1
+                batches_done += 1
+                loss_sum += float(loss.item())
+                loss_count += 1
+                if global_step % args.save_every_steps == 0:
+                    save_checkpoint(
+                        epoch=epoch,
+                        batch_in_epoch=batches_done,
+                        completed=False,
+                        loss_sum=loss_sum,
+                        loss_count=loss_count,
+                    )
+                if args.max_hours > 0 and (time.time() - started) >= args.max_hours * 3600.0:
+                    save_checkpoint(
+                        epoch=epoch,
+                        batch_in_epoch=batches_done,
+                        completed=False,
+                        loss_sum=loss_sum,
+                        loss_count=loss_count,
+                    )
+                    log_event(
+                        {
+                            "event": "time_budget_reached",
+                            "epoch": epoch,
+                            "batch_in_epoch": batches_done,
+                            "step": global_step,
+                            "loss": loss_sum / max(loss_count, 1),
+                        }
+                    )
+                    _log("time budget reached; checkpoint saved for resume")
+                    return 0
+        except KeyboardInterrupt:
+            save_checkpoint(
+                epoch=epoch,
+                batch_in_epoch=batches_done,
+                completed=False,
+                loss_sum=loss_sum,
+                loss_count=loss_count,
+            )
+            log_event(
+                {
+                    "event": "interrupted",
+                    "epoch": epoch,
+                    "batch_in_epoch": batches_done,
+                    "step": global_step,
+                }
+            )
+            _log("interrupted; checkpoint saved for resume")
+            return 130
+        if batches_done != total_batches:
+            raise SystemExit(
+                f"epoch {epoch} ran {batches_done}/{total_batches} batches; "
+                "refusing to mark it complete"
+            )
         scheduler.step()
-        train_loss = running / max(count, 1)
+        train_loss = loss_sum / max(loss_count, 1)
         validation = _validate(
             model,
             val_entries,
@@ -583,7 +763,15 @@ def train(args: argparse.Namespace) -> int:
             n_pairs=args.val_pairs,
             target_fmr=args.target_fmr,
         )
-        fnmr = validation["fnmr_at_fmr_1e-3"]
+        fnmr = float(validation["fnmr_at_fmr_1e-3"])
+        decision = update_early_stopping(
+            best_fnmr=best_fnmr,
+            stale_epochs=stale_epochs,
+            metric=fnmr,
+            patience=args.patience,
+        )
+        best_fnmr = decision.best_fnmr
+        stale_epochs = decision.stale_epochs
         log_event(
             {
                 "event": "epoch_end",
@@ -591,21 +779,32 @@ def train(args: argparse.Namespace) -> int:
                 "step": global_step,
                 "train_loss": round(train_loss, 6),
                 "val": validation,
+                "improved": decision.improved,
+                "stale_epochs": stale_epochs,
             }
         )
         _log(
             f"epoch {epoch}: loss={train_loss:.4f} val_fnmr@1e-3={fnmr:.4f} "
-            f"threshold={validation['threshold']:.4f}"
+            f"threshold={validation['threshold']:.4f} stale={stale_epochs}"
         )
-        improved = fnmr < best_fnmr - 1e-6
-        if improved:
-            best_fnmr = fnmr
-            stale_epochs = 0
-            save_checkpoint(epoch, global_step, best_fnmr, name="best.pt")
-        else:
-            stale_epochs += 1
-        save_checkpoint(epoch, global_step, best_fnmr)
-        if stale_epochs >= args.patience:
+        if decision.improved:
+            save_checkpoint(
+                epoch=epoch,
+                batch_in_epoch=batches_done,
+                completed=True,
+                loss_sum=loss_sum,
+                loss_count=loss_count,
+                name="best.pt",
+            )
+        save_checkpoint(
+            epoch=epoch,
+            batch_in_epoch=batches_done,
+            completed=True,
+            loss_sum=loss_sum,
+            loss_count=loss_count,
+        )
+        last_completed_epoch = epoch
+        if decision.should_stop:
             _log(f"early stop after {stale_epochs} epochs without improvement")
             break
 
@@ -620,17 +819,31 @@ def train(args: argparse.Namespace) -> int:
     onnx_path = out_dir / "model.onnx"
     parity = _export_onnx(model, onnx_path)
     embeddings = _save_embeddings(model.to(device), manifest, device, out_dir)
+    if init_mode == "scratch":
+        mode_note = (
+            "Model trained from random initial weights (scratch training, not a fine-tune). "
+        )
+    else:
+        mode_note = (
+            "Model initialized from licence-screened pretrained weights "
+            f"(sha256 {init_sha256}, license {init_license}); ArcFace head trained from scratch. "
+        )
     summary = {
         "arch": "MobileFaceNet-style (idem-mobilefacenet-v1) + ArcFace",
         "embed_dim": args.embed_dim,
         "seed": seed,
-        "epochs_completed": epoch + 1,
+        "epochs_completed": max(last_completed_epoch + 1, 0),
         "best_val_fnmr_at_fmr_1e-3": (None if math.isinf(best_fnmr) else round(best_fnmr, 6)),
+        "init_mode": init_mode,
+        "init_weights": None if init_path is None else str(init_path),
+        "init_weights_sha256": init_sha256,
+        "init_weights_license": init_license,
+        "resumed": state is not None,
         "onnx": parity,
         "embeddings": embeddings,
         "checkpoints": {"last": str(last_path), "best": str(best_path)},
         "note": (
-            "Validation-selected early stop; test split only for final embeddings. "
+            mode_note + "Validation-selected early stop; test split only for final embeddings. "
             "Next: run scripts/run_eval.py or scripts/run_face_eval.py with the exported "
             "embeddings/ONNX on the frozen test split, record ADR/model card, then INT8."
         ),
@@ -666,6 +879,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--device", default="auto")
     parser.add_argument("--allow-cpu", action="store_true")
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument(
+        "--init-weights",
+        default=None,
+        help=(
+            "optional licence-screened pretrained state_dict/checkpoint (.pt) "
+            "under data/ or artifacts/"
+        ),
+    )
+    parser.add_argument(
+        "--init-weights-license",
+        default=None,
+        help="licence identifier recorded for --init-weights (required with --init-weights)",
+    )
     args = parser.parse_args(argv)
     return train(args)
 

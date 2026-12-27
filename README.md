@@ -18,7 +18,7 @@
 </div>
 
 > ### 🚨 REALITY CHECK // 2026-12-20
-> **This is a verified CPU prototype, not a deployed face-recognition product.** Stage-1 evaluation now covers the **full 10,177-identity CelebA aligned dataset** (202,599 images). The YuNet + SFace baseline **misses two accuracy gates**: FNMR@FMR=1e-3 = **10.23%** against a target of ≤ 5%, and open-set rank-1 is **89.18%** against a target of ≥ 90%. Unknown-probe FAR is **60.53%** (flagged warning). Latency, RAM, footprint and throughput targets PASS on the target CPU. Robustness slices were run only on the 2,000-identity subset archive (7 of 8 weak); LFW sanity was **skipped** (terms unclear); unaligned originals were **not run**; GPU fine-tuning is **BLOCKED_ON_USER** (no local GPU or PyTorch). No model is approved for deployment.
+> **This is a verified CPU prototype, not a deployed face-recognition product.** Stage-1 evaluation now covers the **full 10,177-identity CelebA aligned dataset** (202,599 images). The YuNet + SFace baseline **misses two accuracy gates**: FNMR@FMR=1e-3 = **10.23%** against a target of ≤ 5%, and open-set rank-1 is **89.18%** against a target of ≥ 90%. Unknown-probe FAR is **60.53%** (flagged warning). Latency, RAM, footprint and throughput targets PASS on the target CPU. Robustness slices were run only on the 2,000-identity subset archive (7 of 8 weak); LFW sanity was **skipped** (terms unclear); unaligned originals were **not run**; GPU training (scratch by default, optional licence-screened pretrained init) is **BLOCKED_ON_USER** (owner approval + GPU). No model is approved for deployment.
 
 **Source of truth:** [face_reidentification_vision_blueprint.pdf](face_reidentification_vision_blueprint.pdf) · **Progress:** [docs/PROGRESS.md](docs/PROGRESS.md) · **Full report:** [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md) · **Stage-1 full report:** [eval/results/celeba-full10177-v1/REPORT.md](eval/results/celeba-full10177-v1/REPORT.md) · **Subset archive:** [eval/results/celeba-subset2000-v1/REPORT.md](eval/results/celeba-subset2000-v1/REPORT.md)
 
@@ -293,13 +293,13 @@ A separate anomaly layer watches sequences across sources, flags conflicts for *
 | Slot | Selected baseline | Version | Footprint | License | Challenger status |
 |---|---|---|---:|---|---|
 | Detector | YuNet 2023mar (OpenCV Zoo) | `yunet-2023mar@8f2383e4` | 0.233 MB | Apache-2.0 (upstream MIT) | SCRFD-500M not evaluated |
-| Embedder | SFace 2021dec (OpenCV Zoo) | `sface-2021dec@0ba9fbfa` | 38.696 MB | Apache-2.0 | MobileFaceNet / ArcFace fine-tune script + notebook ready; **BLOCKED_ON_USER** (approval + GPU) |
+| Embedder | SFace 2021dec (OpenCV Zoo) | `sface-2021dec@0ba9fbfa` | 38.696 MB | Apache-2.0 | MobileFaceNet + ArcFace training script + notebook ready (random init by default; optional licence-screened pretrained init); **BLOCKED_ON_USER** (approval + GPU) |
 
 Hashes and source URLs are pinned in [models/MODELS.lock](models/MODELS.lock) and verified locally (`fetch_models.py --verify` passed for both weights). Weights are fetched by `scripts/fetch_models.py` and are not committed. Model cards: [docs/MODEL_CARD.md](docs/MODEL_CARD.md).
 
-> **Theory drop // why not just add more thresholds?** The threshold sets the FMR/FNMR trade-off, but it cannot create separation between genuine and impostor score distributions. The test histogram shows overlap around the frozen threshold (0.372); the real remedy is a stronger embedding (fine-tune), better detector/alignment, or per-profile calibration — not a magic cutoff.
+> **Theory drop // why not just add more thresholds?** The threshold sets the FMR/FNMR trade-off, but it cannot create separation between genuine and impostor score distributions. The test histogram shows overlap around the frozen threshold (0.372); the real remedy is a stronger embedding (train a new embedder or retrain from pretrained weights), better detector/alignment, or per-profile calibration — not a magic cutoff.
 
-**Next measured attempt:** GPU fine-tune MobileFaceNet + ArcFace on the frozen split (Colab/Kaggle T4 with owner approval), log every attempt, and re-evaluate on the same held-out test set. This local machine has no GPU and no PyTorch, so the fine-tune remains blocked. Until then, no challenger is shown as a result.
+**Next measured attempt:** GPU training of MobileFaceNet + ArcFace on the frozen split (Colab/Kaggle T4 with owner approval), log every attempt, and re-evaluate on the same held-out test set. Training starts from random weights by default (scratch, not a fine-tune); `--init-weights` can start from licence-screened pretrained weights. This local machine has no GPU, so GPU training remains blocked. Until then, no challenger is shown as a result.
 
 ---
 
@@ -407,7 +407,7 @@ python scripts/run_face_eval.py \
 
 Add `--max-identities 2000` and change the run/output paths to reproduce the `subset2000-v1` archive (including its 8 robustness slices). The full run takes about 66 minutes for extraction on the target 16-thread CPU; re-evaluation from saved faces takes about 86 seconds.
 
-Consented-set helpers: [docs/CONSENT_TEMPLATE.md](docs/CONSENT_TEMPLATE.md), `scripts/ingest_consented.py` (encrypts images with `IDEM_CONSENT_KEY`, builds identity-disjoint lists) and `scripts/delete_consented.py` (on consent withdrawal). Fine-tune on a cloud GPU is prepared in [notebooks/idem_finetune_colab.ipynb](notebooks/idem_finetune_colab.ipynb) and `scripts/finetune_mobilefacenet.py`, but is **BLOCKED_ON_USER** until the owner approves GPU training; see [docs/RUN_ON_CLOUD.md](docs/RUN_ON_CLOUD.md).
+Consented-set helpers: [docs/CONSENT_TEMPLATE.md](docs/CONSENT_TEMPLATE.md), `scripts/ingest_consented.py` (encrypts images with `IDEM_CONSENT_KEY`, builds identity-disjoint lists) and `scripts/delete_consented.py` (on consent withdrawal). GPU training is prepared in [notebooks/idem_finetune_colab.ipynb](notebooks/idem_finetune_colab.ipynb) and `scripts/finetune_mobilefacenet.py` (scratch by default, optional licence-screened `--init-weights`), but is **BLOCKED_ON_USER** until the owner approves GPU training; see [docs/RUN_ON_CLOUD.md](docs/RUN_ON_CLOUD.md).
 
 On Colab or Kaggle CPU, open [notebooks/idem_colab_eval.ipynb](notebooks/idem_colab_eval.ipynb) to run the same checks and benchmark on a clean clone. A recorded Colab CPU run is in [eval/results/colab/bench.json](eval/results/colab/bench.json) and [docs/RUN_ON_CLOUD.md](docs/RUN_ON_CLOUD.md).
 
@@ -451,7 +451,7 @@ Stage-1 numbers cover the full 10,177-identity CelebA aligned dataset; robustnes
 ```text
 docs/                       Design docs 00–14, decisions, model cards, progress, final report
 docs/assets/readme/         README visuals: futuristic hero, dashboards, charts, artwork, dashboard screenshot
-notebooks/                  idem_colab_eval.ipynb (clean-clone Colab CPU checks) · idem_finetune_colab.ipynb (resumable GPU fine-tune; BLOCKED_ON_USER)
+notebooks/                  idem_colab_eval.ipynb (clean-clone Colab CPU checks) · idem_finetune_colab.ipynb (resumable GPU training, scratch or pretrained init; BLOCKED_ON_USER)
 configs/                    default.yaml, sources.yaml, zones.yaml, model_versions.yaml
 models/MODELS.lock          Pinned model URLs, SHA256 hashes and licenses (weights ignored)
 schemas/observation.schema.json
@@ -492,8 +492,8 @@ Key references: [docs/00_project_charter.md](docs/00_project_charter.md) · [doc
 | Unit, contract, property, failure, security tests | Done — 155 passing | Add tests with new behaviour |
 | Local benchmark and synthetic scenario | Done and recorded | Re-run on hardware changes |
 | Real-face Stage-1 evaluation (full CelebA aligned set) | **Done — two accuracy gates missed**: FNMR 10.23% vs ≤ 5%; open-set rank-1 89.18% vs ≥ 90% | Review [REPORT.md](eval/results/celeba-full10177-v1/REPORT.md); unaligned originals not run |
-| Fine-tune remedy (MobileFaceNet + ArcFace) | Script and notebook ready; **BLOCKED_ON_USER** (approval + no local GPU/PyTorch) | Approve GPU run on Colab/Kaggle T4; log attempt and re-evaluate on frozen split |
-| Detector / per-profile calibration remedies | Not attempted yet | Try SCRFD or detector input settings and camera/drone profile calibration before fine-tune |
+| Training remedy (MobileFaceNet + ArcFace) | Script and notebook ready (scratch by default; optional licence-screened pretrained init; resume fixed); **BLOCKED_ON_USER** (approval + GPU) | Approve GPU run on Colab/Kaggle T4; log attempt and re-evaluate on frozen split |
+| Detector / per-profile calibration remedies | Not attempted yet | Try SCRFD or detector input settings and camera/drone profile calibration before training |
 | LFW sanity benchmark | **Skipped** — official site unreachable, terms unclear | Owner decision on whether to include |
 | Calibration on real validation pairs | Full run: validation-fitted threshold 0.377642, margin 0.08 | Review calibration and open-set unknown FAR 60.53%; name approver (D-05) |
 | 30-minute soak test | Not run | Measure RSS growth and stability after model decisions |

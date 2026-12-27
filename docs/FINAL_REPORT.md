@@ -1,6 +1,6 @@
 # Final Report — Idem v0.1.0 (Prototype)
 
-Date: 2026-12-20. Status: S1–S6 implementation is complete and verified locally, and Stage-1 evaluation ran on the full 10,177-identity CelebA aligned dataset (202,599 images). The baseline **misses two accuracy gates**: FNMR@FMR=1e-3 = 10.23% vs <= 5%, and open-set rank-1 = 89.18% vs >= 90%. Latency p95 (28.18 ms), RAM (488.30 MB isolated probe), footprint (38.929 MB) and throughput (41.30 faces/s estimate) targets pass. Robustness slices were run on the 2,000-identity subset archive only; unaligned originals, LFW sanity benchmark and consented-set evaluation were not run. Fine-tune is scripted but **blocked on owner approval and GPU access** (this machine has no GPU or PyTorch). No deployed model exists.
+Date: 2026-12-20. Status: S1–S6 implementation is complete and verified locally, and Stage-1 evaluation ran on the full 10,177-identity CelebA aligned dataset (202,599 images). The baseline **misses two accuracy gates**: FNMR@FMR=1e-3 = 10.23% vs <= 5%, and open-set rank-1 = 89.18% vs >= 90%. Latency p95 (28.18 ms), RAM (488.30 MB isolated probe), footprint (38.929 MB) and throughput (41.30 faces/s estimate) targets pass. Robustness slices were run on the 2,000-identity subset archive only; unaligned originals, LFW sanity benchmark and consented-set evaluation were not run. GPU training is scripted (scratch by default, optional licence-screened pretrained init) but **blocked on owner approval and GPU access** (this machine has no GPU; a tiny synthetic CPU smoke test of the script passed). No deployed model exists.
 
 > **This is a validated prototype on development data only. It is not approved for operational surveillance or access control. Real deployment requires lawful authority, privacy review, consent where applicable, representative testing, and human oversight.**
 
@@ -26,7 +26,7 @@ A modular, CPU-first multi-view face re-identification engine under `src/idem/`:
 | `telemetry` | Stage timers, percentiles, RSS |
 | Dashboard | Streamlit review/audit view |
 
-Tooling added for the evaluation instructions: `scripts/run_face_eval.py` (full Stage-1 run), `scripts/ingest_consented.py` and `scripts/delete_consented.py` (consented-set encryption/deletion), `docs/CONSENT_TEMPLATE.md`, and a resumable fine-tune script/notebook (`scripts/finetune_mobilefacenet.py`, `notebooks/idem_finetune_colab.ipynb`; blocked, not run).
+Tooling added for the evaluation instructions: `scripts/run_face_eval.py` (full Stage-1 run), `scripts/ingest_consented.py` and `scripts/delete_consented.py` (consented-set encryption/deletion), `docs/CONSENT_TEMPLATE.md`, and a resumable MobileFaceNet + ArcFace training script/notebook (`scripts/finetune_mobilefacenet.py`, `notebooks/idem_finetune_colab.ipynb`; scratch by default with optional licence-screened pretrained init; blocked on real data, only a synthetic CPU smoke test was run).
 
 Docs: `docs/PROGRESS.md`, `docs/decisions.md`, `docs/MODEL_CARD.md`, `docs/API.md`, `docs/SECURITY.md`, `docs/PRIVACY_AND_RETENTION.md`, `docs/DATASET_TERMS.md`, `docs/RUN_ON_CLOUD.md`, plus updated planning docs 00–14. Hostel path C is design-only in `docs/12_hostel_biometric_design.md`.
 
@@ -105,7 +105,7 @@ Synthetic multi-source scenario (`scripts/run_scenarios.py`): injected AN-01 (cr
 - Details: `docs/SECURITY.md`, `docs/PRIVACY_AND_RETENTION.md`, `docs/03_threat_model.md`.
 
 ## 7. Known limitations and open risks
-1. **Two accuracy gates missed.** FNMR at FMR=1e-3 is 10.23% on the full CelebA aligned dataset (target <= 5%), and open-set rank-1 is 89.18% (target >= 90%). The baseline is not selected for deployment; fine-tune is blocked on owner approval and GPU access.
+1. **Two accuracy gates missed.** FNMR at FMR=1e-3 is 10.23% on the full CelebA aligned dataset (target <= 5%), and open-set rank-1 is 89.18% (target >= 90%). The baseline is not selected for deployment; training a new embedder is blocked on owner approval and GPU access.
 2. **Aligned stills only.** The full identity set is measured, but only aligned stills; unaligned in-the-wild originals were not evaluated. Pretraining overlap may make numbers optimistic; domain transfer to CCTV, hostel or drone data is unproven.
 3. **Open-set risk.** Unknown-probe FAR at the verification threshold is 60.53%; the margin policy leaves 23.57% uncertain decisions on non-gallery test images and 55.63% on unknown test probes. Review before any candidate-search use.
 4. **LFW sanity skipped** due to unreachable official site and unclear terms (D-27); no LFW number is reported.
@@ -180,14 +180,14 @@ python -m idem.pipeline.cli demo --source <clip.mp4> --backend onnx \
   --calibration eval/results/celeba-full10177-v1/calibration.json
 ```
 
-Fine-tune on a cloud GPU (blocked until owner approval): `notebooks/idem_finetune_colab.ipynb` or `scripts/finetune_mobilefacenet.py --help`; see `docs/RUN_ON_CLOUD.md`.
+Train a new embedder on a cloud GPU (blocked until owner approval; scratch by default, optional `--init-weights`): `notebooks/idem_finetune_colab.ipynb` or `scripts/finetune_mobilefacenet.py --help`; see `docs/RUN_ON_CLOUD.md`.
 
 ## 9. Compute used
 GPU hours: **0**. Local Stage-1 evaluation ran on CPU on 2026-12-19/20. The full run processed 202,599 images at 51.23 images/s (3,954.881 s extraction with 14 workers), then completed metrics, fairness, latency/RAM probe and report/plots in 86.3 s from saved faces; the earlier subset archive processed 39,632 images (862 s with 10 workers) and includes 8 synthetic robustness slices. A clean-clone verification run also ran on a free Colab CPU runtime (2 vCPU, Intel Xeon @ 2.20 GHz, 12.67 GB RAM, Python 3.13.18) on 2026-12-19: lint, format, mypy, docs check, 122 tests at that time (now 155), both demos, synthetic scenario (5/5 recall) and synthetic harness passed. On that 2-vCPU runtime the measured detect-to-decision p95 was 89.33 ms and estimated capacity was 11.19 faces/s, so the 80 ms latency and 24 faces/s throughput targets are **not met on 2 vCPU**; matching @ 10k p95 was 0.637 ms (PASS) and RSS 231.86 MB (PASS). No GPU training job was run; it stays blocked on owner approval and local GPU/PyTorch availability. Details: `docs/RUN_ON_CLOUD.md`; output: `eval/results/colab/bench.json`.
 
 ## 10. Next steps
 1. Review `eval/results/celeba-full10177-v1/REPORT.md` and `docs/MODEL_CARD.md`; do not deploy the failing baseline.
-2. Owner decides the next remedy: approve the GPU fine-tune (run `notebooks/idem_finetune_colab.ipynb` on Colab/Kaggle T4) and/or request detector/SCRFD and per-profile calibration attempts. Log each attempt in `docs/PROGRESS.md`.
+2. Owner decides the next remedy: approve the GPU training run (run `notebooks/idem_finetune_colab.ipynb` on Colab/Kaggle T4; scratch by default or supply licence-screened pretrained init weights) and/or request detector/SCRFD and per-profile calibration attempts. Log each attempt in `docs/PROGRESS.md`.
 3. Decide on LFW (terms unclear, D-27) and on obtaining unaligned in-the-wild CelebA originals (the full aligned identity set is now measured).
 4. Review calibration (threshold 0.377642, margin 0.08), name an approver for D-05 targets, and review open-set unknown-probe FAR 60.53% before any candidate-search use.
 5. Stage-2 condition testing and fairness slices with consented data after legal/privacy review, using the consent template and deletion script.
