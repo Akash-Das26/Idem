@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
 from idem.api.app import create_app
+from idem.api.signing import SigningError, sign_observation_body
 from idem.storage.sqlite_store import SqliteStore, TemplateCipher
+
+SIGNING_KEY_ID = "test-key"
+SIGNING_SECRET = "test-signing-secret-0123456789abcdef"
 
 
 def valid_record(obs_id: str = "obs-api-1") -> dict:
@@ -34,6 +40,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("IDEM_SOURCE_TOKEN", "source-token")
     monkeypatch.setenv("IDEM_REVIEWER_TOKEN", "reviewer-token")
     monkeypatch.setenv("IDEM_ADMIN_TOKEN", "admin-token")
+    monkeypatch.setenv("IDEM_SOURCE_SIGNING_KEYS", json.dumps({SIGNING_KEY_ID: SIGNING_SECRET}))
     cipher = TemplateCipher(TemplateCipher.generate_key())
     store = SqliteStore(tmp_path / "api.sqlite3", cipher=cipher)
     app = create_app(store=store)
@@ -44,6 +51,30 @@ def client(tmp_path, monkeypatch):
 
 def headers(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
+
+
+def signed_body_and_headers(
+    payload: dict,
+    *,
+    token: str = "source-token",
+    key_id: str = SIGNING_KEY_ID,
+    secret: str = SIGNING_SECRET,
+    timestamp: str | None = None,
+) -> tuple[bytes, dict[str, str]]:
+    body = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    request_headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json",
+    }
+    request_headers.update(
+        sign_observation_body(body, key_id=key_id, secret=secret, timestamp=timestamp)
+    )
+    return body, request_headers
+
+
+def post_observation(client: TestClient, payload: dict, **kwargs: object):
+    body, request_headers = signed_body_and_headers(payload, **kwargs)
+    return client.post("/v1/observations", content=body, headers=request_headers)
 
 
 def test_health_requires_no_auth(client):
@@ -57,9 +88,7 @@ def test_health_requires_no_auth(client):
 
 
 def test_health_hides_source_details(client):
-    response = client.post(
-        "/v1/observations", json=valid_record("obs-health-1"), headers=headers("source-token")
-    )
+    response = post_observation(client, valid_record("obs-health-1"))
     assert response.status_code == 201
     body = client.get("/v1/health").json()
     assert body["source_count"] == 1
@@ -80,13 +109,122 @@ def test_non_ascii_bearer_token_is_rejected_without_500(client):
 
 
 def test_submit_observation_and_validate(client):
-    response = client.post("/v1/observations", json=valid_record(), headers=headers("source-token"))
+    response = post_observation(client, valid_record())
     assert response.status_code == 201
     assert response.json()["accepted"] is True
     bad = valid_record("obs-bad")
     bad["timestamp"] = "not-a-date"
-    response = client.post("/v1/observations", json=bad, headers=headers("source-token"))
+    response = post_observation(client, bad)
     assert response.status_code == 422
+
+
+def test_observation_requires_signature_headers(client):
+    body = json.dumps(valid_record("obs-unsigned"), separators=(",", ":")).encode("utf-8")
+    response = client.post(
+        "/v1/observations",
+        content=body,
+        headers={**headers("source-token"), "Content-Type": "application/json"},
+    )
+    assert response.status_code == 401
+    assert "missing source signature" in response.json()["detail"]
+
+
+def test_tampered_replayed_and_unknown_key_observations_are_rejected(client):
+    body, request_headers = signed_body_and_headers(valid_record("obs-replay"))
+    assert client.post("/v1/observations", content=body, headers=request_headers).status_code == 201
+    replay = client.post("/v1/observations", content=body, headers=request_headers)
+    assert replay.status_code == 401
+    assert "replayed" in replay.json()["detail"]
+
+    body2, headers2 = signed_body_and_headers(valid_record("obs-tamper"))
+    tampered = body2.replace(b"obs-tamper", b"obs-tamper2")
+    assert client.post("/v1/observations", content=tampered, headers=headers2).status_code == 401
+
+    body3, headers3 = signed_body_and_headers(
+        valid_record("obs-unknown"), key_id="old-key", secret=SIGNING_SECRET
+    )
+    unknown = client.post("/v1/observations", content=body3, headers=headers3)
+    assert unknown.status_code == 401
+    assert "unknown signing key" in unknown.json()["detail"]
+
+    stale_body, stale_headers = signed_body_and_headers(
+        valid_record("obs-stale"), timestamp="2020-01-01T00:00:00Z"
+    )
+    assert (
+        client.post("/v1/observations", content=stale_body, headers=stale_headers).status_code
+        == 401
+    )
+
+
+def test_signed_malformed_json_returns_422(client):
+    body = b"not json"
+    request_headers = {
+        "Authorization": "Bearer source-token",
+        "Content-Type": "application/json",
+        **sign_observation_body(body, key_id=SIGNING_KEY_ID, secret=SIGNING_SECRET),
+    }
+    response = client.post("/v1/observations", content=body, headers=request_headers)
+    assert response.status_code == 422
+
+
+def test_source_signing_key_rotation_at_api(tmp_path, monkeypatch):
+    monkeypatch.setenv("IDEM_SOURCE_TOKEN", "source-token")
+    monkeypatch.setenv("IDEM_REVIEWER_TOKEN", "reviewer-token")
+    monkeypatch.setenv("IDEM_ADMIN_TOKEN", "admin-token")
+    old_secret = "old-secret-0123456789abcdef0123456"
+    new_secret = "new-secret-0123456789abcdef0123456"
+    monkeypatch.setenv(
+        "IDEM_SOURCE_SIGNING_KEYS",
+        json.dumps({"k-old": old_secret, "k-new": new_secret}),
+    )
+    cipher = TemplateCipher(TemplateCipher.generate_key())
+    store = SqliteStore(tmp_path / "rotation.sqlite3", cipher=cipher)
+    with TestClient(create_app(store=store)) as first_client:
+        old_body, old_headers = signed_body_and_headers(
+            valid_record("obs-old-1"), key_id="k-old", secret=old_secret
+        )
+        new_body, new_headers = signed_body_and_headers(
+            valid_record("obs-new-1"), key_id="k-new", secret=new_secret
+        )
+        assert (
+            first_client.post("/v1/observations", content=old_body, headers=old_headers).status_code
+            == 201
+        )
+        assert (
+            first_client.post("/v1/observations", content=new_body, headers=new_headers).status_code
+            == 201
+        )
+    # Remove the old key after the grace period: it is rejected, the new key works.
+    monkeypatch.setenv("IDEM_SOURCE_SIGNING_KEYS", json.dumps({"k-new": new_secret}))
+    with TestClient(create_app(store=store)) as second_client:
+        old_body2, old_headers2 = signed_body_and_headers(
+            valid_record("obs-old-2"), key_id="k-old", secret=old_secret
+        )
+        new_body2, new_headers2 = signed_body_and_headers(
+            valid_record("obs-new-2"), key_id="k-new", secret=new_secret
+        )
+        assert (
+            second_client.post(
+                "/v1/observations", content=old_body2, headers=old_headers2
+            ).status_code
+            == 401
+        )
+        assert (
+            second_client.post(
+                "/v1/observations", content=new_body2, headers=new_headers2
+            ).status_code
+            == 201
+        )
+    store.close()
+
+
+def test_app_refuses_to_start_without_valid_signing_config(monkeypatch):
+    monkeypatch.delenv("IDEM_SOURCE_SIGNING_KEYS", raising=False)
+    with pytest.raises(SigningError):
+        create_app()
+    monkeypatch.setenv("IDEM_SOURCE_SIGNING_KEYS", "not-json")
+    with pytest.raises(SigningError):
+        create_app()
 
 
 def test_gallery_requires_consent_and_admin(client):

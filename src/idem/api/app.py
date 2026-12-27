@@ -8,15 +8,26 @@ All admin and review actions are audit-logged. See docs/API.md.
 from __future__ import annotations
 
 import hmac
+import json
 import math
 import os
 from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import Annotated, Any, Literal, cast
+from typing import Any, Literal, cast
 
-from fastapi import Body, Depends, FastAPI, Header, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from pydantic import BaseModel, Field, field_validator
 
+from idem.api.signing import (
+    HEADER_KEY_ID,
+    HEADER_SIGNATURE,
+    HEADER_TIMESTAMP,
+    ReplayWindow,
+    SignatureVerificationError,
+    SourceSigningConfig,
+    load_source_signing_config,
+    verify_signed_request,
+)
 from idem.common.config import load_config, load_yaml
 from idem.common.observation import Observation, validate_record
 from idem.common.time import utcnow
@@ -26,6 +37,7 @@ SOURCE_TOKEN_ENV = "IDEM_SOURCE_TOKEN"
 REVIEWER_TOKEN_ENV = "IDEM_REVIEWER_TOKEN"
 ADMIN_TOKEN_ENV = "IDEM_ADMIN_TOKEN"
 DB_PATH_ENV = "IDEM_DB_PATH"
+MAX_OBSERVATION_BYTES = 1 << 20
 
 
 class GalleryEnrollRequest(BaseModel):
@@ -77,6 +89,7 @@ def require_role(*roles: str) -> Callable[..., str]:
 def create_app(store: SqliteStore | None = None) -> FastAPI:
     app = FastAPI(title="Idem API", version="0.1.0")
     cfg = load_config()
+    signing = load_source_signing_config()
 
     if store is None:
         db_path = os.environ.get(DB_PATH_ENV) or cfg.resolve(cfg.paths.db_path)
@@ -84,6 +97,8 @@ def create_app(store: SqliteStore | None = None) -> FastAPI:
         store = SqliteStore(db_path, cipher=cipher)
     app.state.store = store
     app.state.cfg = cfg
+    app.state.source_signing = signing
+    app.state.signature_replay = ReplayWindow(2.0 * signing.max_skew_s)
 
     def get_store() -> SqliteStore:
         return cast(SqliteStore, app.state.store)
@@ -99,10 +114,34 @@ def create_app(store: SqliteStore | None = None) -> FastAPI:
         }
 
     @app.post("/v1/observations", status_code=201)
-    def submit_observation(
-        payload: Annotated[dict[str, Any], Body()],
+    async def submit_observation(
+        request: Request,
         _role: str = Depends(require_role("source")),
     ) -> dict[str, Any]:
+        body = await request.body()
+        if len(body) > MAX_OBSERVATION_BYTES:
+            raise HTTPException(status_code=413, detail="observation payload too large")
+        signing_cfg = cast(SourceSigningConfig, app.state.source_signing)
+        replay = cast(ReplayWindow, app.state.signature_replay)
+        try:
+            verify_signed_request(
+                method=request.method,
+                path=request.url.path,
+                body=body,
+                key_id=request.headers.get(HEADER_KEY_ID),
+                timestamp=request.headers.get(HEADER_TIMESTAMP),
+                signature=request.headers.get(HEADER_SIGNATURE),
+                config=signing_cfg,
+                replay=replay,
+            )
+        except SignatureVerificationError as exc:
+            raise HTTPException(status_code=401, detail=str(exc)) from exc
+        try:
+            payload = json.loads(body)
+        except (ValueError, UnicodeDecodeError) as exc:
+            raise HTTPException(status_code=422, detail="invalid JSON body") from exc
+        if not isinstance(payload, dict):
+            raise HTTPException(status_code=422, detail="observation must be a JSON object")
         errors = validate_record(payload)
         if errors:
             raise HTTPException(status_code=422, detail={"schema_errors": errors[:10]})

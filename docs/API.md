@@ -1,6 +1,6 @@
 # API
 
-Service: `src/idem/api/app.py`, FastAPI. Start locally with `make api` (uses `uvicorn --factory`). Database: SQLite at IDEM_DB_PATH (default data/idem.sqlite3). Template encryption key: `IDEM_TEMPLATE_KEY` (Fernet key; never commit it).
+Service: `src/idem/api/app.py`, FastAPI. Start locally with `make api` (uses `uvicorn --factory`). Database: SQLite at IDEM_DB_PATH (default data/idem.sqlite3). Template encryption key: `IDEM_TEMPLATE_KEY` (Fernet key; never commit it). Source signing keys: `IDEM_SOURCE_SIGNING_KEYS` (required to start; see `docs/15_source_signing_and_tls.md`).
 
 ## Roles and tokens
 
@@ -22,8 +22,8 @@ No auth. Response:
 ```
 The public health check returns only a source count. Source IDs, zones and timestamps are not exposed without a reviewer token.
 
-### `POST /v1/observations` (source token)
-Body: one Observation record that validates against `schemas/observation.schema.json` (schema 0.1.1).
+### `POST /v1/observations` (source token + signed body)
+Body: one Observation record that validates against `schemas/observation.schema.json` (schema 0.1.1). The exact body bytes must be signed with HMAC-SHA256; send `X-Idem-Key-Id`, `X-Idem-Timestamp` and `X-Idem-Signature` headers. Signing, key rotation and TLS steps are in `docs/15_source_signing_and_tls.md`. Unsigned, unknown-key, stale, replayed or tampered requests return `401`; bodies above 1 MiB return `413`.
 ```json
 {
   "schema_version": "0.1.1",
@@ -43,7 +43,7 @@ Body: one Observation record that validates against `schemas/observation.schema.
   "provenance": {"adapter": "test", "is_stub": false, "data_origin": "development"}
 }
 ```
-Response `201`: `{"accepted": true, "observation_id": "obs-api-1", "quality_state": "usable", "model_version": "model-1.0.0"}`. Schema error returns `422`.
+Response `201`: `{"accepted": true, "observation_id": "obs-api-1", "quality_state": "usable", "model_version": "model-1.0.0"}`. Schema error returns `422` after signature verification.
 
 ### `GET /v1/decisions?source=&state=&since=` (reviewer token)
 Filters are optional. `state` must be `match`, `no_match`, `uncertain` or `insufficient_quality`. `since` must be an ISO-8601 timestamp. Response: `{"count": N, "decisions": [...]}` where each item includes `decision_id`, `source_id`, `track_id`, `primary_outcome`, `reason_code`, `candidate_identity_id`, `top_score`, `second_score`, `margin_observed`, `threshold_version`, `model_version`, `quality_warning`, `review_required`.
@@ -74,6 +74,21 @@ Returns config version, active model versions, registered models and threshold v
 ## Example session
 ```bash
 export IDEM_SOURCE_TOKEN=... IDEM_REVIEWER_TOKEN=... IDEM_ADMIN_TOKEN=... IDEM_TEMPLATE_KEY=...
+export IDEM_SOURCE_SIGNING_KEYS='{"k2026a":"<at-least-32-character-secret>"}'
 make api
 curl -H "Authorization: Bearer $IDEM_REVIEWER_TOKEN" http://127.0.0.1:8000/v1/decisions
+```
+
+Signing an observation post in Python:
+```python
+import json, requests
+from idem.api.signing import sign_observation_body
+
+body = json.dumps(record, sort_keys=True, separators=(",", ":")).encode("utf-8")
+headers = {
+    "Authorization": f"Bearer {source_token}",
+    "Content-Type": "application/json",
+    **sign_observation_body(body, key_id="k2026a", secret=signing_secret),
+}
+requests.post("http://127.0.0.1:8000/v1/observations", data=body, headers=headers, timeout=10)
 ```
