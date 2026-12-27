@@ -24,6 +24,17 @@
 - [x] S6 Anomaly layer, dashboard, hardening: rules AN-01..AN-05 with exclusion gate and explanations, review queue, FastAPI roles, hash-chained audit log, encrypted SQLite templates, retention purge, tests, docs; source signing/key rotation added in Phase 5. 30-min full-model soak not run (short soak script smoke runs only).
 - [x] Path C hostel: design only in `docs/12_hostel_biometric_design.md`; not implemented.
 
+## Blocked tasks (work plan section 7)
+
+The work plan approval table says: when CelebA data is not provided, do Phases 0, 1, 2 and 5. Those phases are complete. The remaining phases stay blocked or not approved:
+
+| Phase | Status | Why blocked / what is needed |
+|---|---|---|
+| 3 Accuracy gap | NOT STARTED | CelebA data NOT PROVIDED to this session; GPU training NOT APPROVED; LFW NOT APPROVED. No validation-only option comparison, training attempt or gate re-run was done. Needs licensed local CelebA data and owner approvals. |
+| 4 Cross-source linking | NOT STARTED | Consented multi-source data collection NOT APPROVED. No linking calibration or evaluation was run; shipped `t_link` remains null. Needs approved consented multi-source data before calibration. |
+| 6 INT8 + 30-minute soak | NOT RUN | Only allowed after the accuracy gates pass (Phase 6 precondition); both accuracy gates are still missed. Short 60 s soak smoke runs only (`eval/results/soak/`). Needs a gate pass plus approval. |
+| 7 People/legal work | CHECKLISTS ONLY | Named approver NOT NAMED; no privacy/legal sign-off. Existing checklists, consent template and consented-data scripts are left in place; no data was collected and no hostel or live-drone path was implemented or piloted. Needs named owner/legal reviewers and approvals. |
+
 ## Gate results (latest)
 
 Measured on the full CelebA aligned dataset `full10177-v1`: all 10,177 identities, 202,599 images, test 30,082 images, 6,000 genuine + 6,000 impostor pairs per split. Report: `eval/results/celeba-full10177-v1/REPORT.md`. Robustness slices were skipped on the full run and remain in the `subset2000-v1` archive (2,000 identities, 39,632 images, 6,567 test images). These are development-benchmark numbers on celebrity stills (possible pretraining overlap) and do not prove transfer to CCTV, hostel or drone data.
@@ -62,6 +73,7 @@ Measured on the full CelebA aligned dataset `full10177-v1`: all 10,177 identitie
 | 2026-12-27 | Repository/gate hygiene (Phases 0-1) | Fixed check_docs for gitignored runtime dirs, added mypy + check_docs to CI, cross-platform RSS helpers, roadmap/D-25 seed wording, owner-approved pip-audit ignore for CVE-2026-137940 (Pillow 13.0.0, no fixed PyPI release, ImageMath unused) | All gates pass locally on Windows 3.12 (ruff, format, mypy, docs check, pip-audit with documented ignore, tests); truth source for counts updated at session end |
 | 2026-12-27 | Training script resume fix + CPU smoke test (Phase 2) | Checkpoints now record `epoch_completed`, `batch_in_epoch`, `stale_epochs`, loss totals and RNG states; deterministic per-epoch batch order is sliced on resume; optional `--init-weights` with mandatory licence id and SHA256; legacy ONNX exporter | Tiny synthetic CPU smoke test (no real faces, **not evidence**): `--max-hours 0.0002` stopped after batch 1/6 (epoch 0 mid-epoch), `--resume` skipped that batch, completed epoch 0 at step 6 and epochs 1-3 to step 24; ONNX parity min cosine 1.0; pretrained-init path recorded `init_mode=pretrained` + SHA256; missing licence refused. Details: `docs/RUN_ON_CLOUD.md` |
 | 2026-12-27 | Source signing + key rotation + TLS guide (Phase 5.1) | Added HMAC-SHA256 headers on `POST /v1/observations` (`X-Idem-Key-Id`, `X-Idem-Timestamp`, `X-Idem-Signature`), env key map, multi-key rotation, timestamp skew + in-memory replay window, 1 MiB body cap, fail-closed startup; tests and TLS reverse-proxy templates (D-36) | Unit + API tests pass (round trip, tamper, unknown key, stale/future, replay, rotation, invalid env); schema stays 0.1.1; TLS guide not exercised against a real proxy |
+| 2026-12-27 | CI verification | GitHub Actions `ci` run [52104255212](https://github.com/Akash-Das26/Idem/actions/runs/52104255212) on commit `cc8df06` | Completed `success` for the workflow matrix (Python 3.11, 3.12, 3.13): ruff, format, mypy, docs check, pip-audit with documented ignore, schema check and pytest |
 | 2026-12-27 | Live-stream CPU measurement + soak script (Phase 5.2-5.3) | `RealtimePacedAdapter`, `current_rss_mb`, `scripts/measure_live_cpu.py`, `scripts/soak_test.py`, `scripts/make_demo_stream_clips.py`; stub decisions no longer retained in recent-observation store (D-37) | Machine: Windows 11, 16 logical cores, Python 3.12.4. Live run on 6 synthetic clips @ 4 fps for 15 s (ONNX, not accuracy evidence): 360 frames, 360 faces, 36 decisions, 0 late/errors, 24.18 frames/s, CPU 18.36% of machine (293.79% of one core), peak RSS 433.93 MB. Soak 60 s smoke: stub RSS +0.07%, 0 errors/5,820 decisions; ONNX synthetic frames RSS +0.22%, 0 errors/6,000 frames/0 faces. 30-min full-model soak still not run. Outputs under `eval/results/live-stream/` and `eval/results/soak/` |
 
 ## NEXT ACTIONS FOR USER
@@ -74,3 +86,4 @@ Measured on the full CelebA aligned dataset `full10177-v1`: all 10,177 identitie
 6. For consented pilots, use `docs/CONSENT_TEMPLATE.md`, `scripts/ingest_consented.py` and `scripts/delete_consented.py`; complete the privacy review in `docs/02_lawful_use_privacy_plan.md`.
 7. Approve INT8 quantisation and the 30-minute full-model soak only after the accuracy gate passes; the scripts are ready (`scripts/soak_test.py`).
 8. For any non-local API use, configure TLS and source signing keys using `docs/15_source_signing_and_tls.md`; decide on a shared replay store and per-source key binding.
+9. To unblock Phases 3, 4, 6 and 7 per the work plan approval table: provide licensed local CelebA data, approve or reject GPU training and LFW, approve or reject consented multi-source collection, and name the accuracy-target approver.
